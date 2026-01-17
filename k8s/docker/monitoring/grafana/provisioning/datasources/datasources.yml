@@ -1,0 +1,38 @@
+# Grafana Datasources Configuration
+apiVersion: 1
+
+datasources:
+  # Prometheus - Primary metrics
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9091
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: "15s"
+      httpMethod: POST
+
+  # InfluxDB - Time series metrics
+  - name: InfluxDB
+    type: influxdb
+    access: proxy
+    url: http://influxdb:8086
+    editable: false
+    jsonData:
+      version: Flux
+      organization: usc
+      defaultBucket: metrics
+    secureJsonData:
+      token: 1c1b8b9c9a1a4f0bb9e8f7c26a5c2b142c8e9a7d6e2a45b09f6a3cd1f9d2e7ab
+
+  # ClickHouse - Analytics
+  - name: ClickHouse
+    type: grafana-clickhouse-datasource
+    access: proxy
+    url: http://clickhouse:8123
+    editable: false
+    jsonData:
+      defaultDatabase: usc_analytics
+    secureJsonData:
+      password: password

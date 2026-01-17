@@ -1,0 +1,256 @@
+/*
+ * USC Platform - Service-22 Kafka Messaging
+ * File: monitoring.proto
+ * Purpose: Kafka cluster monitoring, metrics, and health tracking
+ * Package: usc.kafka.v1
+ * Last Updated: 2025-12-31
+ */
+
+syntax = "proto3";
+
+package usc.kafka.v1;
+
+import "common.proto";
+import "consumer_group_management.proto";
+import "google/protobuf/timestamp.proto";
+
+// ============================================================================
+// Monitoring Service
+// ============================================================================
+
+// monitoring service provides kafka cluster monitoring and health tracking
+//
+// Features:
+// - cluster metrics
+// - consumer lag monitoring
+// - topic-specific metrics
+service MonitoringService {
+  // kafka cluster metrics
+  rpc GetMetrics(GetMetricsRequest) returns (GetMetricsResponse);
+  
+  // consumer lag monitoring
+  rpc GetConsumerLag(GetConsumerLagRequest) returns (GetConsumerLagResponse);
+  
+  // topic-specific metrics
+  rpc GetTopicMetrics(GetTopicMetricsRequest) returns (GetTopicMetricsResponse);
+}
+
+// ============================================================================
+// Metric Type Enum
+// ============================================================================
+
+enum MetricType {
+  METRIC_TYPE_UNSPECIFIED = 0;
+  METRIC_TYPE_CLUSTER = 1;
+  METRIC_TYPE_BROKER = 2;
+  METRIC_TYPE_TOPIC = 3;
+  METRIC_TYPE_CONSUMER = 4;
+}
+
+// Lag status level
+enum LagStatusLevel {
+  LAG_STATUS_LEVEL_UNSPECIFIED = 0;
+  LAG_STATUS_LEVEL_HEALTHY = 1;
+  LAG_STATUS_LEVEL_WARNING = 2;
+  LAG_STATUS_LEVEL_CRITICAL = 3;
+}
+
+// Cluster status
+enum ClusterStatus {
+  CLUSTER_STATUS_UNSPECIFIED = 0;
+  CLUSTER_STATUS_HEALTHY = 1;
+  CLUSTER_STATUS_DEGRADED = 2;
+  CLUSTER_STATUS_UNHEALTHY = 3;
+}
+
+// Broker status
+enum BrokerStatus {
+  BROKER_STATUS_UNSPECIFIED = 0;
+  BROKER_STATUS_ONLINE = 1;
+  BROKER_STATUS_OFFLINE = 2;
+  BROKER_STATUS_DEGRADED = 3;
+}
+
+// Topic status
+enum TopicStatus {
+  TOPIC_STATUS_UNSPECIFIED = 0;
+  TOPIC_STATUS_ACTIVE = 1;
+  TOPIC_STATUS_UNDER_REPLICATED = 2;
+  TOPIC_STATUS_OFFLINE = 3;
+}
+
+// ============================================================================
+// REQUEST MESSAGES
+// ============================================================================
+
+// Get metrics request
+message GetMetricsRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  MetricType metric_type = 2;
+  string time_range = 3;         // 1h, 24h, 7d, 30d
+  bool include_details = 4;
+  repeated string broker_ids = 5;
+}
+
+// Get consumer lag request
+message GetConsumerLagRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string consumer_group = 2;
+  string topic = 3;
+  bool include_partitions = 4;
+  string time_range = 5;
+}
+
+// Get topic metrics request
+message GetTopicMetricsRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string topic = 2;
+  string time_range = 3;
+  bool include_partitions = 4;
+  bool include_consumers = 5;
+}
+
+// ============================================================================
+// RESPONSE MESSAGES
+// ============================================================================
+
+// Get metrics response
+message GetMetricsResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    GetMetricsData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Get metrics data
+message GetMetricsData {
+  ClusterMetrics cluster_metrics = 1;
+  repeated BrokerMetrics broker_metrics = 2;
+  repeated TopicMetrics topic_metrics = 3;
+  repeated ConsumerGroupMetrics consumer_group_metrics = 4;
+  google.protobuf.Timestamp collected_at = 5;
+}
+
+// Get consumer lag response
+message GetConsumerLagResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    GetConsumerLagData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Get consumer lag data
+message GetConsumerLagData {
+  string consumer_group = 1;
+  int64 total_lag = 2;
+  repeated PartitionLag partition_lags = 3;
+  google.protobuf.Timestamp measured_at = 4;
+  LagStatus status = 5;
+}
+
+// Get topic metrics response
+message GetTopicMetricsResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    GetTopicMetricsData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Get topic metrics data
+message GetTopicMetricsData {
+  string topic = 1;
+  TopicMetrics topic_metrics = 2;
+  repeated PartitionMetrics partition_metrics = 3;
+  repeated ConsumerGroupMetrics consumer_group_metrics = 4;
+  google.protobuf.Timestamp measured_at = 5;
+}
+
+// ============================================================================
+// DATA MESSAGES
+// ============================================================================
+
+// Cluster metrics
+message ClusterMetrics {
+  int32 broker_count = 1;
+  int32 topic_count = 2;
+  int32 partition_count = 3;
+  int32 consumer_group_count = 4;
+  double messages_per_second = 5;
+  double bytes_per_second = 6;
+  int64 total_messages = 7;
+  int64 total_bytes = 8;
+  double cpu_usage = 9;
+  double memory_usage = 10;
+  double disk_usage = 11;
+  ClusterStatus cluster_status = 12;
+  google.protobuf.Timestamp last_updated = 13;
+}
+
+// Broker metrics
+message BrokerMetrics {
+  int32 broker_id = 1;
+  string host = 2;
+  int32 port = 3;
+  BrokerStatus status = 4;
+  double cpu_usage = 5;
+  double memory_usage = 6;
+  double disk_usage = 7;
+  int64 messages_per_second = 8;
+  int64 bytes_per_second = 9;
+  int32 partition_count = 10;
+  int32 leader_count = 11;
+  int32 follower_count = 12;
+  google.protobuf.Timestamp last_updated = 13;
+}
+
+// Topic metrics
+message TopicMetrics {
+  string topic_name = 1;
+  int32 partition_count = 2;
+  int32 replication_factor = 3;
+  int64 messages_per_second = 4;
+  int64 bytes_per_second = 5;
+  int64 total_messages = 6;
+  int64 total_bytes = 7;
+  int64 retention_bytes = 8;
+  int64 retention_ms = 9;
+  double compression_ratio = 10;
+  TopicStatus status = 11;
+  google.protobuf.Timestamp last_updated = 12;
+}
+
+// Partition lag
+message PartitionLag {
+  string topic = 1;
+  int32 partition = 2;
+  int64 lag = 3;
+  int64 high_watermark = 4;
+  int64 consumer_offset = 5;
+  LagStatusLevel status = 6;
+}
+
+// Lag status
+message LagStatus {
+  LagStatusLevel status = 1;
+  string message = 2;
+  int64 threshold = 3;
+  bool alert_enabled = 4;
+}
+
+// Partition metrics
+message PartitionMetrics {
+  string topic = 1;
+  int32 partition = 2;
+  int64 offset = 3;
+  int64 high_watermark = 4;
+  int64 low_watermark = 5;
+  string leader = 6;
+  repeated string replicas = 7;
+  repeated string in_sync_replicas = 8;
+  int64 messages_per_second = 9;
+  int64 bytes_per_second = 10;
+  google.protobuf.Timestamp last_updated = 11;
+}

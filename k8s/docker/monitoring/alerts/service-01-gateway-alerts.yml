@@ -1,0 +1,384 @@
+# Service-01 Gateway Specific Alerting Rules
+#
+# These alerts are specific to Service-01 Gateway operations and complement
+# the platform-wide alerts in usc-platform-alerts.yml
+#
+# Requirements:
+# - Task 3.3.1: Latency alerts (p95 >100ms, p99 >200ms)
+# - Task 3.3.2: Error rate alerts (>1%, 5xx errors)
+# - Task 3.3.3: Availability alerts (service unavailability, circuit breaker trips)
+
+groups:
+  # ============================================
+  # Task 3.3.1: Gateway Latency Alerts
+  # ============================================
+  - name: gateway_latency_alerts
+    interval: 15s
+    rules:
+      # P95 latency > 100ms (warning)
+      - alert: GatewayHighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(grpc_server_handling_seconds_bucket{job="usc-rust-services",instance=~"service-01-gateway:.*"}[5m])) by (le, grpc_method)
+          ) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          service: service-01-gateway
+          component: grpc-proxy
+        annotations:
+          summary: "Gateway P95 latency exceeds 100ms"
+          description: "P95 latency for {{ $labels.grpc_method }} is {{ $value | humanizeDuration }} (threshold: 100ms)"
+          impact: "Users may experience slow response times"
+          action: "Check backend service health, review circuit breaker status, analyze slow queries"
+          runbook_url: "https://docs.usc-platform.com/runbooks/gateway-high-latency"
+
+      # P99 latency > 200ms (critical)
+      - alert: GatewayHighLatencyP99
+        expr: |
+          histogram_quantile(0.99,
+            sum(rate(grpc_server_handling_seconds_bucket{job="usc-rust-services",instance=~"service-01-gateway:.*"}[5m])) by (le, grpc_method)
+          ) > 0.2
+        for: 2m
+        labels:
+          severity: critical
+          service: service-01-gateway
+          component: grpc-proxy
+        annotations:
+          summary: "Gateway P99 latency exceeds 200ms"
+          description: "P99 latency for {{ $labels.grpc_method }} is {{ $value | humanizeDuration }} (threshold: 200ms)"
+          impact: "Significant user experience degradation"
+          action: "IMMEDIATE: Check backend services, review circuit breaker, scale if needed"
+          runbook_url: "https://docs.usc-platform.com/runbooks/gateway-critical-latency"
+
+      # WebSocket message delivery latency > 50ms
+      - alert: GatewayWebSocketHighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(websocket_message_delivery_seconds_bucket{job="usc-rust-services",instance=~"service-01-gateway:.*"}[5m])) by (le)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          service: service-01-gateway
+          component: websocket
+        annotations:
+          summary: "WebSocket message delivery latency exceeds 50ms"
+          description: "P95 WebSocket latency is {{ $value | humanizeDuration }} (threshold: 50ms)"
+          impact: "Real-time features may feel sluggish"
+          action: "Check connection pool, review message queue depth, analyze network latency"
+
+      # Proxy request timeout rate > 1%
+      - alert: GatewayHighTimeoutRate
+        expr: |
+          sum(rate(proxy_request_timeout_total{job="usc-rust-services",instance=~"service-01-gateway:.*"}[5m])) by (backend_service)
+          / sum(rate(proxy_request_total{job="usc-rust-services",instance=~"service-01-gateway:.*"}[5m])) by (backend_service) > 0.01
+        for: 3m
+        labels:
+          severity: warning
+          service: service-01-gateway
+          component: grpc-proxy
+        annotations:
+          summary: "High timeout rate for {{ $labels.backend_service }}"
+          description: "Timeout rate is {{ $value | humanizePercentage }} (threshold: 1%)"
+          impact: "Requests to {{ $labels.backend_service }} are timing out"
+          action: "Check {{ $labels.backend_service }} health, review timeout configuration, check network"
+
+  # ============================================
+  # Task 3.3.2: Gateway Error Rate Alerts
+  # ============================================
+  - name: gateway_error_rate_alerts
+    interval: 15s
+    rules:
+      # Overall error rate > 1% (warning)
+      - alert: GatewayHighErrorRate
+        expr: |
+          sum(rate(grpc_server_handled_total{job="usc-rust-services",instance=~"service-01-gateway:.*",grpc_code!="OK"}[5m]))
+          / sum(rate(grpc_server_handled_total{job="usc-rust-services",instance=~"service-01-gateway:.*"}[5m])) > 0.01
+        for: 5m
+        labels:
+          severity: warning
+          service: service-01-gateway
+          component: grpc-proxy
+        annotations:
+          summary: "Gateway error rate exceeds 1%"
+          description: "Error rate is {{ $value | humanizePercentage }} (threshold: 1%)"
+          impact: "Increased request failures affecting user experience"
+          action: "Review error logs, check backend service health, analyze error patterns"
+          runbook_url: "https://docs.usc-platform.com/runbooks/gateway-high-error-rate"
+
+      # Critical error rate > 5%
+      - alert: GatewayCriticalErrorRate
+        expr: |
+          sum(rate(grpc_server_handled_total{job="usc-rust-services",instance=~"service-01-gateway:.*",grpc_code!="OK"}[5m]))
+          / sum(rate(grpc_server_handled_total{job="usc-rust-services",instance=~"service-01-gateway:.*"}[5m])) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+          service: service-01-gateway
+          component: grpc-proxy
+        annotations:
+          summary: "Gateway error rate exceeds 5%"
+          description: "Error rate is {{ $value | humanizePercentage }} (threshold: 5%)"
+          impact: "CRITICAL: Significant service degradation"
+          action: "IMMEDIATE: Check all backend services, review circuit breakers, consider rollback"
+          runbook_url: "https://docs.usc-platform.com/runbooks/gateway-critical-error-rate"
+
+      # 5xx errors (Internal Server Error)
+      - alert: Gateway5xxErrors
+        expr: |
+          sum(rate(grpc_server_handled_total{job="usc-rust-services",instance=~"service-01-gateway:.*",grpc_code=~"Internal|Unavailable|Unknown|DataLoss"}[5m])) by (grpc_code, grpc_method) > 0
+        for: 2m
+        labels:
+          severity: critical
+          service: service-01-gateway
+          component: grpc-proxy
+        annotations:
+          summary: "Gateway 5xx errors detected"
+          description: "{{ $labels.grpc_code }} errors on {{ $labels.grpc_method }}: {{ $value }}/s"
+          impact: "Internal server errors affecting requests"
+          action: "IMMEDIATE: Check logs, review backend service health, check database connections"
+          runbook_url: "https://docs.usc-platform.com/runbooks/gateway-5xx-errors"
+
+      # Authentication failures > 10/s
+      - alert: GatewayHighAuthFailureRate
+        expr: |
+          sum(rate(auth_validation_failed_total{job="usc-rust-services",instance=~"service-01-gateway:.*"}[5m])) > 10
+        for: 3m
+        labels:
+          severity: warning
+          service: service-01-gateway
+          component: authentication
+        annotations:
+          summary: "High authentication failure rate"
+          description: "Authentication failures: {{ $value }}/s (threshold: 10/s)"
+          impact: "Users unable to authenticate, possible attack"
+          action: "Check Service-02 Auth health, review auth logs, check for brute force attacks"
+
+      # Rate limit violations > 100/s
+      - alert: GatewayHighRateLimitViolations
+        expr: |
+          sum(rate(rate_limit_exceeded_total{job="usc-rust-services",instance=~"service-01-gateway:.*"}[5m])) > 100
+        for: 2m
+        labels:
+          severity: warning
+          service: service-01-gateway
+          component: rate-limiter
+        annotations:
+          summary: "High rate limit violation rate"
+          description: "Rate limit violations: {{ $value }}/s (threshold: 100/s)"
+          impact: "Possible DDoS attack or misconfigured client"
+          action: "Review rate limit logs, check for attack patterns, consider IP blocking"
+
+      # WebSocket connection failures > 5%
+      - alert: GatewayWebSocketConnectionFailures
+        expr: |
+          sum(rate(websocket_connection_failed_total{job="usc-rust-services",instance=~"service-01-gateway:.*"}[5m]))
+          / sum(rate(websocket_connection_attempts_total{job="usc-rust-services",instance=~"service-01-gateway:.*"}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          service: service-01-gateway
+          component: websocket
+        annotations:
+          summary: "High WebSocket connection failure rate"
+          description: "Connection failure rate: {{ $value | humanizePercentage }} (threshold: 5%)"
+          impact: "Real-time features unavailable for users"
+          action: "Check WebSocket server health, review connection limits, analyze failure reasons"
+
+  # ============================================
+  # Task 3.3.3: Gateway Availability Alerts
+  # ============================================
+  - name: gateway_availability_alerts
+    interval: 15s
+    rules:
+      # Gateway service down
+      - alert: GatewayServiceDown
+        expr: up{job="usc-rust-services",instance=~"service-01-gateway:.*"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: service-01-gateway
+          component: service
+        annotations:
+          summary: "Gateway service is down"
+          description: "Service-01 Gateway instance {{ $labels.instance }} is unreachable"
+          impact: "CRITICAL: All API requests failing, platform unavailable"
+          action: "IMMEDIATE: Check service logs, restart service, check infrastructure"
+          runbook_url: "https://docs.usc-platform.com/runbooks/gateway-service-down"
+
+      # Circuit breaker open for backend service
+      - alert: GatewayCircuitBreakerOpen
+        expr: |
+          circuit_breaker_state{job="usc-rust-services",instance=~"service-01-gateway:.*",state="open"} > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: service-01-gateway
+          component: circuit-breaker
+        annotations:
+          summary: "Circuit breaker open for {{ $labels.backend_service }}"
+          description: "Circuit breaker protecting {{ $labels.backend_service }} is OPEN"
+          impact: "Requests to {{ $labels.backend_service }} are being rejected"
+          action: "Check {{ $labels.backend_service }} health, review error logs, wait for recovery or manual intervention"
+          runbook_url: "https://docs.usc-platform.com/runbooks/circuit-breaker-open"
+
+      # Circuit breaker half-open (recovery attempt)
+      - alert: GatewayCircuitBreakerHalfOpen
+        expr: |
+          circuit_breaker_state{job="usc-rust-services",instance=~"service-01-gateway:.*",state="half_open"} > 0
+        for: 2m
+        labels:
+          severity: info
+          service: service-01-gateway
+          component: circuit-breaker
+        annotations:
+          summary: "Circuit breaker half-open for {{ $labels.backend_service }}"
+          description: "Circuit breaker for {{ $labels.backend_service }} is attempting recovery"
+          impact: "Limited requests being sent to test service recovery"
+          action: "Monitor recovery progress, check backend service health"
+
+      # Too many circuit breaker trips (>5 in 10 minutes)
+      - alert: GatewayFrequentCircuitBreakerTrips
+        expr: |
+          sum(increase(circuit_breaker_trips_total{job="usc-rust-services",instance=~"service-01-gateway:.*"}[10m])) by (backend_service) > 5
+        for: 1m
+        labels:
+          severity: warning
+          service: service-01-gateway
+          component: circuit-breaker
+        annotations:
+          summary: "Frequent circuit breaker trips for {{ $labels.backend_service }}"
+          description: "Circuit breaker tripped {{ $value }} times in 10 minutes"
+          impact: "Unstable backend service causing intermittent failures"
+          action: "Investigate {{ $labels.backend_service }} stability, review error patterns, consider scaling"
+
+      # Backend service unavailable
+      - alert: GatewayBackendServiceUnavailable
+        expr: |
+          sum(rate(proxy_request_total{job="usc-rust-services",instance=~"service-01-gateway:.*",status="unavailable"}[5m])) by (backend_service) > 0
+        for: 2m
+        labels:
+          severity: critical
+          service: service-01-gateway
+          component: grpc-proxy
+        annotations:
+          summary: "Backend service {{ $labels.backend_service }} unavailable"
+          description: "{{ $labels.backend_service }} returning unavailable status"
+          impact: "Requests to {{ $labels.backend_service }} failing"
+          action: "IMMEDIATE: Check {{ $labels.backend_service }} health, restart if needed, check service discovery"
+
+      # Connection pool exhausted
+      - alert: GatewayConnectionPoolExhausted
+        expr: |
+          grpc_client_connection_pool_active{job="usc-rust-services",instance=~"service-01-gateway:.*"}
+          / grpc_client_connection_pool_max{job="usc-rust-services",instance=~"service-01-gateway:.*"} > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          service: service-01-gateway
+          component: grpc-proxy
+        annotations:
+          summary: "Connection pool near exhaustion for {{ $labels.backend_service }}"
+          description: "Connection pool usage: {{ $value | humanizePercentage }} (threshold: 90%)"
+          impact: "New requests may be queued or rejected"
+          action: "Increase connection pool size, check for connection leaks, scale backend service"
+
+      # WebSocket connection limit reached
+      - alert: GatewayWebSocketConnectionLimitReached
+        expr: |
+          websocket_active_connections{job="usc-rust-services",instance=~"service-01-gateway:.*"}
+          / websocket_max_connections{job="usc-rust-services",instance=~"service-01-gateway:.*"} > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          service: service-01-gateway
+          component: websocket
+        annotations:
+          summary: "WebSocket connection limit near capacity"
+          description: "Active connections: {{ $value | humanizePercentage }} of limit"
+          impact: "New WebSocket connections may be rejected"
+          action: "Increase connection limit, scale Gateway instances, review connection lifecycle"
+
+      # Health check failures
+      - alert: GatewayHealthCheckFailing
+        expr: |
+          health_check_status{job="usc-rust-services",instance=~"service-01-gateway:.*"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: service-01-gateway
+          component: health
+        annotations:
+          summary: "Gateway health check failing"
+          description: "Health check endpoint returning unhealthy status"
+          impact: "Service may be removed from load balancer"
+          action: "IMMEDIATE: Check service logs, review dependencies, restart if needed"
+
+  # ============================================
+  # Gateway Performance Alerts
+  # ============================================
+  - name: gateway_performance_alerts
+    interval: 15s
+    rules:
+      # Cache hit rate < 80%
+      - alert: GatewayLowCacheHitRate
+        expr: |
+          sum(rate(cache_hits_total{job="usc-rust-services",instance=~"service-01-gateway:.*"}[5m]))
+          / sum(rate(cache_requests_total{job="usc-rust-services",instance=~"service-01-gateway:.*"}[5m])) < 0.8
+        for: 10m
+        labels:
+          severity: warning
+          service: service-01-gateway
+          component: cache
+        annotations:
+          summary: "Low cache hit rate"
+          description: "Cache hit rate: {{ $value | humanizePercentage }} (threshold: 80%)"
+          impact: "Increased backend load, slower response times"
+          action: "Review cache TTL settings, check cache size, analyze cache key patterns"
+
+      # High memory usage > 80%
+      - alert: GatewayHighMemoryUsage
+        expr: |
+          process_resident_memory_bytes{job="usc-rust-services",instance=~"service-01-gateway:.*"}
+          / node_memory_MemTotal_bytes > 0.8
+        for: 5m
+        labels:
+          severity: warning
+          service: service-01-gateway
+          component: resources
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage: {{ $value | humanizePercentage }} (threshold: 80%)"
+          impact: "Risk of OOM, performance degradation"
+          action: "Check for memory leaks, review connection pools, consider scaling"
+
+      # High CPU usage > 80%
+      - alert: GatewayHighCPUUsage
+        expr: |
+          rate(process_cpu_seconds_total{job="usc-rust-services",instance=~"service-01-gateway:.*"}[5m]) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+          service: service-01-gateway
+          component: resources
+        annotations:
+          summary: "High CPU usage"
+          description: "CPU usage: {{ $value | humanizePercentage }} (threshold: 80%)"
+          impact: "Increased latency, reduced throughput"
+          action: "Check for CPU-intensive operations, review request patterns, consider scaling"
+
+      # Request queue depth > 1000
+      - alert: GatewayHighRequestQueueDepth
+        expr: |
+          request_queue_depth{job="usc-rust-services",instance=~"service-01-gateway:.*"} > 1000
+        for: 2m
+        labels:
+          severity: warning
+          service: service-01-gateway
+          component: grpc-proxy
+        annotations:
+          summary: "High request queue depth"
+          description: "Queue depth: {{ $value }} requests (threshold: 1000)"
+          impact: "Increased latency, potential request timeouts"
+          action: "Scale Gateway instances, check backend service capacity, review rate limits"

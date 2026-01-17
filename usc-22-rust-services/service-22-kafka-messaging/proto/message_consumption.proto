@@ -1,0 +1,254 @@
+/*
+ * USC Platform - Service-22 Kafka Messaging
+ * File: message_consumption.proto
+ * Purpose: Event consumption and stream processing with offset management
+ * Package: usc.kafka.v1
+ * Last Updated: 2025-12-31
+ */
+
+syntax = "proto3";
+
+package usc.kafka.v1;
+
+import "common.proto";
+import "google/protobuf/timestamp.proto";
+
+// ============================================================================
+// Message Consumption Service
+// ============================================================================
+
+// message consumption service provides event consumption and stream processing
+//
+// Features:
+// - event stream subscription
+// - offset-based subscription
+// - partition-specific subscription
+// - offset commit management
+// - dead letter queue handling
+// - message retry mechanism
+service MessageConsumptionService {
+  // subscribe to event streams
+  rpc Subscribe(SubscribeRequest) returns (stream ConsumedMessage);
+
+  // subscribe from specific offset
+  rpc SubscribeWithOffset(SubscribeWithOffsetRequest) returns (stream ConsumedMessage);
+
+  // subscribe to specific partition
+  rpc SubscribeToPartition(SubscribeToPartitionRequest) returns (stream ConsumedMessage);
+
+  // commit message processing offset
+  rpc CommitOffset(CommitOffsetRequest) returns (CommitOffsetResponse);
+
+  // handle failed message by moving to dlq
+  rpc HandleFailedMessage(HandleFailedMessageRequest) returns (HandleFailedMessageResponse);
+
+  // retry a failed message from dlq
+  rpc RetryMessage(RetryMessageRequest) returns (RetryMessageResponse);
+
+  // List DLQ messages for a topic
+  rpc ListDLQMessages(ListDLQMessagesRequest) returns (ListDLQMessagesResponse);
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+// DLQ message status
+enum DLQMessageStatus {
+  DLQ_MESSAGE_STATUS_UNSPECIFIED = 0;
+  DLQ_MESSAGE_STATUS_FAILED = 1;
+  DLQ_MESSAGE_STATUS_RETRYING = 2;
+  DLQ_MESSAGE_STATUS_RESOLVED = 3;
+  DLQ_MESSAGE_STATUS_ABANDONED = 4;
+}
+
+// ============================================================================
+// REQUEST MESSAGES
+// ============================================================================
+
+// Subscribe request
+message SubscribeRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string topic = 2;
+  string consumer_group = 3;
+  bytes consumer_id = 4;         // UUID v7: Consumer ID (16 bytes)
+  bool auto_commit = 5;
+  int32 max_messages = 6;
+  int64 timeout_ms = 7;
+  optional string source_service = 8;
+  repeated string event_types = 9;
+}
+
+// Subscribe with offset request
+message SubscribeWithOffsetRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string topic = 2;
+  string consumer_group = 3;
+  bytes consumer_id = 4;         // UUID v7: Consumer ID (16 bytes)
+  int64 offset = 5;
+  bool auto_commit = 6;
+  int32 max_messages = 7;
+  int64 timeout_ms = 8;
+  optional string source_service = 9;
+}
+
+// Subscribe to partition request
+message SubscribeToPartitionRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string topic = 2;
+  int32 partition = 3;
+  string consumer_group = 4;
+  bytes consumer_id = 5;         // UUID v7: Consumer ID (16 bytes)
+  int64 offset = 6;
+  bool auto_commit = 7;
+  int32 max_messages = 8;
+  int64 timeout_ms = 9;
+  optional string source_service = 10;
+}
+
+// Commit offset request
+message CommitOffsetRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string topic = 2;
+  int32 partition = 3;
+  int64 offset = 4;
+  string consumer_group = 5;
+  bytes consumer_id = 6;         // UUID v7: Consumer ID (16 bytes)
+  optional google.protobuf.Timestamp timestamp = 7;
+}
+
+// Handle failed message request
+message HandleFailedMessageRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string original_topic = 2;
+  int32 original_partition = 3;
+  int64 original_offset = 4;
+  optional string message_key = 5;
+  bytes message_payload = 6;
+  string error_reason = 7;
+  optional string error_code = 8;
+  optional string source_service = 9;
+}
+
+// Retry message request
+message RetryMessageRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  bytes dlq_message_id = 2;      // UUID v7: DLQ message ID (16 bytes)
+}
+
+// List DLQ messages request
+message ListDLQMessagesRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string topic = 2;
+  int32 page_size = 3;           // Items per page (default: 50, max: 1000)
+  string page_token = 4;         // Token from previous response
+}
+
+// ============================================================================
+// RESPONSE MESSAGES
+// ============================================================================
+
+// Commit offset response
+message CommitOffsetResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    CommitOffsetData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Commit offset data
+message CommitOffsetData {
+  int64 committed_offset = 1;
+  google.protobuf.Timestamp committed_at = 2;
+}
+
+// Handle failed message response
+message HandleFailedMessageResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    HandleFailedMessageData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Handle failed message data
+message HandleFailedMessageData {
+  bytes dlq_message_id = 1;      // UUID v7: DLQ message ID (16 bytes)
+  string dlq_topic = 2;
+  DeadLetterQueueMessage dlq_entry = 3;
+}
+
+// Retry message response
+message RetryMessageResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    RetryMessageData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Retry message data
+message RetryMessageData {
+  bytes dlq_message_id = 1;      // UUID v7: DLQ message ID (16 bytes)
+  int32 new_retry_count = 2;
+  google.protobuf.Timestamp next_retry_at = 3;
+}
+
+// List DLQ messages response
+message ListDLQMessagesResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    ListDLQMessagesData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// List DLQ messages data
+message ListDLQMessagesData {
+  repeated DeadLetterQueueMessage messages = 1;
+  int32 total_count = 2;
+  int32 page_size = 3;
+  string next_page_token = 4;    // Empty if last page
+}
+
+// ============================================================================
+// DATA MESSAGES
+// ============================================================================
+
+// Consumed message (streaming response)
+message ConsumedMessage {
+  string topic = 1;
+  int32 partition = 2;
+  int64 offset = 3;
+  optional string key = 4;
+  bytes value = 5;
+  map<string, string> headers = 6;
+  google.protobuf.Timestamp timestamp = 7;
+  bytes correlation_id = 8;      // UUID v7: Correlation ID (16 bytes)
+  optional string source_service = 9;
+  optional string event_type = 10;
+  optional string event_version = 11;
+  optional bytes schema_id = 12;          // UUID v7: Schema ID (16 bytes)
+  bool is_redelivery = 13;
+  int32 delivery_attempt = 14;
+}
+
+// Dead Letter Queue message entry
+message DeadLetterQueueMessage {
+  bytes dlq_message_id = 1;      // UUID v7: DLQ message ID (16 bytes)
+  string original_topic = 2;
+  int32 original_partition = 3;
+  int64 original_offset = 4;
+  optional string message_key = 5;
+  bytes message_payload = 6;
+  string error_reason = 7;
+  optional string error_code = 8;
+  optional string source_service = 9;
+  bytes correlation_id = 10;     // UUID v7: Correlation ID (16 bytes)
+  int32 retry_count = 11;
+  optional google.protobuf.Timestamp next_retry_at = 12;
+  google.protobuf.Timestamp created_at = 13;
+  optional google.protobuf.Timestamp last_attempt_at = 14;
+  DLQMessageStatus status = 15;
+}

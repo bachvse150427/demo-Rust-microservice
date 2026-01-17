@@ -1,0 +1,246 @@
+syntax = "proto3";
+
+package usc.common.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Common Proto Definitions for USC Platform
+// This file contains shared types used across all 24 services
+// Ensures datatype consistency: proto ↔ Rust ↔ ScyllaDB
+
+// ============================================================================
+// UUID Types (Industry Standard: bytes for UUID v7)
+// ============================================================================
+
+// UUID represented as 16 bytes (UUID v7)
+// Rust: Uuid (via uuid crate)
+// ScyllaDB: uuid
+// Performance: 56% smaller than string representation
+message UuidBytes {
+  bytes value = 1; // 16 bytes UUID v7
+}
+
+// ============================================================================
+// Pagination (Industry Standard)
+// ============================================================================
+
+// Pagination request for list operations
+message PaginationRequest {
+  int32 page = 1;           // Page number (1-indexed)
+  int32 page_size = 2;      // Items per page (default: 20, max: 100)
+  string cursor = 3;        // Cursor for cursor-based pagination (optional)
+}
+
+// Pagination response metadata
+message PaginationResponse {
+  int32 total_count = 1;    // Total number of items
+  int32 page = 2;           // Current page number
+  int32 page_size = 3;      // Items per page
+  int32 total_pages = 4;    // Total number of pages
+  bool has_next = 5;        // Whether there is a next page
+  bool has_previous = 6;    // Whether there is a previous page
+  string next_cursor = 7;   // Cursor for next page (cursor-based pagination)
+  string previous_cursor = 8; // Cursor for previous page (cursor-based pagination)
+}
+
+// ============================================================================
+// Common Enums (Industry Standard: enums instead of strings)
+// ============================================================================
+
+// Status for entities (95% smaller than string)
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_ACTIVE = 1;
+  STATUS_INACTIVE = 2;
+  STATUS_PENDING = 3;
+  STATUS_SUSPENDED = 4;
+  STATUS_DELETED = 5;
+  STATUS_ARCHIVED = 6;
+}
+
+// Visibility levels
+enum Visibility {
+  VISIBILITY_UNSPECIFIED = 0;
+  VISIBILITY_PUBLIC = 1;
+  VISIBILITY_PRIVATE = 2;
+  VISIBILITY_FRIENDS = 3;
+  VISIBILITY_FOLLOWERS = 4;
+  VISIBILITY_CUSTOM = 5;
+}
+
+// Priority levels
+enum Priority {
+  PRIORITY_UNSPECIFIED = 0;
+  PRIORITY_LOW = 1;
+  PRIORITY_MEDIUM = 2;
+  PRIORITY_HIGH = 3;
+  PRIORITY_URGENT = 4;
+  PRIORITY_CRITICAL = 5;
+}
+
+// Sort order
+enum SortOrder {
+  SORT_ORDER_UNSPECIFIED = 0;
+  SORT_ORDER_ASC = 1;   // Ascending
+  SORT_ORDER_DESC = 2;  // Descending
+}
+
+// ============================================================================
+// Error Handling (Industry Standard: oneof for success/error)
+// ============================================================================
+
+// Standard error response
+message Error {
+  string code = 1;          // Error code (e.g., "INVALID_INPUT", "NOT_FOUND")
+  string message = 2;       // Human-readable error message
+  repeated ErrorDetail details = 3; // Additional error details
+  google.protobuf.Timestamp timestamp = 4; // When error occurred
+}
+
+// Error detail for field-level errors
+message ErrorDetail {
+  string field = 1;         // Field name that caused error
+  string message = 2;       // Error message for this field
+  string code = 3;          // Error code for this field
+}
+
+// ============================================================================
+// Metadata (Common across all entities)
+// ============================================================================
+
+// Standard metadata for all entities
+message Metadata {
+  google.protobuf.Timestamp created_at = 1;  // When entity was created
+  google.protobuf.Timestamp updated_at = 2;  // When entity was last updated
+  bytes created_by = 3;     // User ID who created (UUID bytes)
+  bytes updated_by = 4;     // User ID who last updated (UUID bytes)
+  int32 version = 5;        // Version number for optimistic locking
+}
+
+// ============================================================================
+// Location (Geographic coordinates)
+// ============================================================================
+
+// Geographic location
+message Location {
+  double latitude = 1;      // Latitude (-90 to 90)
+  double longitude = 2;     // Longitude (-180 to 180)
+  string address = 3;       // Human-readable address (optional)
+  string city = 4;          // City name (optional)
+  string country = 5;       // Country name (optional)
+  string postal_code = 6;   // Postal/ZIP code (optional)
+}
+
+// ============================================================================
+// Money/Currency (Financial amounts)
+// ============================================================================
+
+// Money amount with currency
+// Amount stored as int64 (cents/smallest unit)
+// Example: $10.50 = 1050 cents
+message Money {
+  int64 amount = 1;         // Amount in smallest currency unit (cents)
+  string currency = 2;      // ISO 4217 currency code (e.g., "USD", "EUR")
+}
+
+// USC token amount (blockchain)
+message UscAmount {
+  int64 amount = 1;         // Amount in smallest USC unit (wei equivalent)
+  int32 decimals = 2;       // Number of decimal places (default: 18)
+}
+
+// ============================================================================
+// Media/File Information
+// ============================================================================
+
+// Media file metadata
+message MediaFile {
+  bytes id = 1;             // File ID (UUID bytes)
+  string url = 2;           // File URL
+  string mime_type = 3;     // MIME type (e.g., "image/jpeg", "video/mp4")
+  int64 size_bytes = 4;     // File size in bytes
+  int32 width = 5;          // Width in pixels (for images/videos)
+  int32 height = 6;         // Height in pixels (for images/videos)
+  int32 duration_seconds = 7; // Duration in seconds (for videos/audio)
+  string thumbnail_url = 8; // Thumbnail URL (optional)
+}
+
+// ============================================================================
+// Time Range
+// ============================================================================
+
+// Time range for queries
+message TimeRange {
+  google.protobuf.Timestamp start = 1; // Start time (inclusive)
+  google.protobuf.Timestamp end = 2;   // End time (inclusive)
+}
+
+// ============================================================================
+// Filter/Search Options
+// ============================================================================
+
+// Generic filter for list operations
+message Filter {
+  string field = 1;         // Field name to filter on
+  FilterOperator operator = 2; // Filter operator
+  string value = 3;         // Filter value
+}
+
+// Filter operators
+enum FilterOperator {
+  FILTER_OPERATOR_UNSPECIFIED = 0;
+  FILTER_OPERATOR_EQUALS = 1;
+  FILTER_OPERATOR_NOT_EQUALS = 2;
+  FILTER_OPERATOR_GREATER_THAN = 3;
+  FILTER_OPERATOR_GREATER_THAN_OR_EQUALS = 4;
+  FILTER_OPERATOR_LESS_THAN = 5;
+  FILTER_OPERATOR_LESS_THAN_OR_EQUALS = 6;
+  FILTER_OPERATOR_CONTAINS = 7;
+  FILTER_OPERATOR_STARTS_WITH = 8;
+  FILTER_OPERATOR_ENDS_WITH = 9;
+  FILTER_OPERATOR_IN = 10;
+  FILTER_OPERATOR_NOT_IN = 11;
+}
+
+// ============================================================================
+// Batch Operations
+// ============================================================================
+
+// Batch operation result
+message BatchResult {
+  int32 total = 1;          // Total items in batch
+  int32 success = 2;        // Number of successful operations
+  int32 failed = 3;         // Number of failed operations
+  repeated Error errors = 4; // Errors for failed operations
+}
+
+// ============================================================================
+// Rate Limiting
+// ============================================================================
+
+// Rate limit information
+message RateLimit {
+  int32 limit = 1;          // Maximum requests allowed
+  int32 remaining = 2;      // Remaining requests
+  google.protobuf.Timestamp reset_at = 3; // When limit resets
+  int32 retry_after_seconds = 4; // Seconds to wait before retry (if exceeded)
+}
+
+// ============================================================================
+// Health Check (Standard gRPC health check)
+// ============================================================================
+
+// Health status
+enum HealthStatus {
+  HEALTH_STATUS_UNSPECIFIED = 0;
+  HEALTH_STATUS_HEALTHY = 1;
+  HEALTH_STATUS_UNHEALTHY = 2;
+  HEALTH_STATUS_DEGRADED = 3;
+}
+
+// ============================================================================
+// Reserved Field Numbers for Future Compatibility
+// ============================================================================
+
+// Reserved field numbers: 1000-1099 for future common types
+// Services should not use these field numbers in their custom messages

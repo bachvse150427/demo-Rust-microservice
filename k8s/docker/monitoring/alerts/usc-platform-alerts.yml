@@ -1,0 +1,241 @@
+# USC Platform Prometheus Alerting Rules
+groups:
+  # ============================================
+  # Service Health Alerts
+  # ============================================
+  - name: usc_service_health
+    rules:
+      # Service down
+      - alert: USCServiceDown
+        expr: up{job="usc-rust-services"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "USC Service {{ $labels.instance }} is down"
+          description: "Service {{ $labels.instance }} has been down for more than 1 minute."
+          runbook_url: "https://docs.usc-platform.com/runbooks/service-down"
+
+      # High error rate (>1%)
+      - alert: USCHighErrorRate
+        expr: usc:service:error_rate_5m > 0.01
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate on {{ $labels.grpc_service }}"
+          description: "Error rate is {{ $value | humanizePercentage }} on {{ $labels.grpc_service }}."
+
+      # Critical error rate (>5%)
+      - alert: USCCriticalErrorRate
+        expr: usc:service:error_rate_5m > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical error rate on {{ $labels.grpc_service }}"
+          description: "Error rate is {{ $value | humanizePercentage }} on {{ $labels.grpc_service }}."
+
+  # ============================================
+  # Latency Alerts
+  # ============================================
+  - name: usc_latency_alerts
+    rules:
+      # P95 latency > 100ms (warning)
+      - alert: USCHighLatencyP95
+        expr: usc:service:latency_p95_5m > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High P95 latency on {{ $labels.grpc_service }}"
+          description: "P95 latency is {{ $value | humanizeDuration }} on {{ $labels.grpc_service }}."
+
+      # P99 latency > 500ms (critical)
+      - alert: USCCriticalLatencyP99
+        expr: usc:service:latency_p99_5m > 0.5
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical P99 latency on {{ $labels.grpc_service }}"
+          description: "P99 latency is {{ $value | humanizeDuration }} on {{ $labels.grpc_service }}."
+
+  # ============================================
+  # Gateway Alerts
+  # ============================================
+  - name: usc_gateway_alerts
+    rules:
+      # Circuit breaker open
+      - alert: USCCircuitBreakerOpen
+        expr: usc:gateway:circuit_breaker_open > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Circuit breaker open for {{ $labels.service }}"
+          description: "Circuit breaker is open for backend service {{ $labels.service }}."
+
+      # Too many WebSocket connections
+      - alert: USCHighWebSocketConnections
+        expr: usc:gateway:websocket_connections > 10000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High WebSocket connection count"
+          description: "{{ $value }} active WebSocket connections."
+
+  # ============================================
+  # Auth Alerts
+  # ============================================
+  - name: usc_auth_alerts
+    rules:
+      # Low login success rate
+      - alert: USCLowLoginSuccessRate
+        expr: usc:auth:login_success_rate_5m < 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low login success rate"
+          description: "Login success rate is {{ $value | humanizePercentage }}."
+
+      # High token validation rate (potential attack)
+      - alert: USCHighTokenValidationRate
+        expr: usc:auth:token_validation_rate_5m > 10000
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Unusually high token validation rate"
+          description: "Token validation rate is {{ $value }}/s, possible attack."
+
+  # ============================================
+  # Cache Alerts
+  # ============================================
+  - name: usc_cache_alerts
+    rules:
+      # Low cache hit rate
+      - alert: USCLowCacheHitRate
+        expr: usc:cache:hit_rate_5m < 0.8
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low cache hit rate"
+          description: "Cache hit rate is {{ $value | humanizePercentage }}."
+
+  # ============================================
+  # Kafka Alerts
+  # ============================================
+  - name: usc_kafka_alerts
+    rules:
+      # High consumer lag
+      - alert: USCKafkaHighConsumerLag
+        expr: usc:kafka:consumer_lag > 10000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Kafka consumer lag"
+          description: "Consumer lag is {{ $value }} for {{ $labels.topic }}/{{ $labels.consumer_group }}."
+
+      # Producer errors
+      - alert: USCKafkaProducerErrors
+        expr: usc:kafka:producer_error_rate_5m > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Kafka producer errors detected"
+          description: "Producer error rate is {{ $value }}/s."
+
+  # ============================================
+  # Security Alerts
+  # ============================================
+  - name: usc_security_alerts
+    rules:
+      # High rate limit hits
+      - alert: USCHighRateLimitHits
+        expr: usc:security:rate_limit_hits_5m > 100
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High rate limit hits on {{ $labels.endpoint }}"
+          description: "Rate limit exceeded {{ $value }} times in 5 minutes."
+
+      # DDoS attack detected
+      - alert: USCDDoSAttackDetected
+        expr: usc:security:blocked_ips > 50
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Potential DDoS attack detected"
+          description: "{{ $value }} IPs have been blocked."
+
+      # Threats detected
+      - alert: USCThreatsDetected
+        expr: usc:security:threats_detected_5m > 10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Security threats detected"
+          description: "{{ $value }} {{ $labels.threat_type }} threats detected in 5 minutes."
+
+  # ============================================
+  # Infrastructure Alerts
+  # ============================================
+  - name: usc_infrastructure_alerts
+    rules:
+      # ScyllaDB high latency
+      - alert: USCScyllaDBHighLatency
+        expr: usc:scylladb:query_latency_p95_5m > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High ScyllaDB query latency"
+          description: "P95 query latency is {{ $value | humanizeDuration }}."
+
+      # Redis high memory usage
+      - alert: USCRedisHighMemory
+        expr: usc:redis:memory_usage_bytes > 1073741824
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Redis memory usage"
+          description: "Redis memory usage is {{ $value | humanize1024 }}B."
+
+  # ============================================
+  # Resource Alerts
+  # ============================================
+  - name: usc_resource_alerts
+    rules:
+      # High CPU usage
+      - alert: USCHighCPUUsage
+        expr: |
+          sum(rate(container_cpu_usage_seconds_total{namespace="usc-platform"}[5m])) by (pod)
+          / sum(container_spec_cpu_quota{namespace="usc-platform"}/container_spec_cpu_period{namespace="usc-platform"}) by (pod) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.pod }}"
+          description: "CPU usage is {{ $value | humanizePercentage }}."
+
+      # High memory usage
+      - alert: USCHighMemoryUsage
+        expr: |
+          sum(container_memory_usage_bytes{namespace="usc-platform"}) by (pod)
+          / sum(container_spec_memory_limit_bytes{namespace="usc-platform"}) by (pod) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on {{ $labels.pod }}"
+          description: "Memory usage is {{ $value | humanizePercentage }}."

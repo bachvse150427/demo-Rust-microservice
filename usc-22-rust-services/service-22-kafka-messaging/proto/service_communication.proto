@@ -1,0 +1,253 @@
+/*
+ * USC Platform - Service-22 Kafka Messaging
+ * File: service_communication.proto
+ * Purpose: Asynchronous inter-service messaging and request-reply patterns
+ * Package: usc.kafka.v1
+ * Last Updated: 2025-12-31
+ */
+
+syntax = "proto3";
+
+package usc.kafka.v1;
+
+import "common.proto";
+import "google/protobuf/timestamp.proto";
+
+// ============================================================================
+// Service Communication Service
+// ============================================================================
+
+// service communication service provides asynchronous inter-service messaging
+//
+// Features:
+// - asynchronous message sending
+// - batch message sending
+// - request-reply pattern
+// - message broadcasting
+// - delivery status tracking
+// - service subscription
+service ServiceCommunicationService {
+  // send asynchronous message to another service
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
+  
+  // send batch messages
+  rpc SendBatchMessages(SendBatchMessagesRequest) returns (SendBatchMessagesResponse);
+  
+  // request-reply pattern: send request and wait for response
+  rpc RequestReply(RequestReplyRequest) returns (RequestReplyResponse);
+  
+  // broadcast message to multiple services
+  rpc BroadcastMessage(BroadcastMessageRequest) returns (BroadcastMessageResponse);
+  
+  // get message delivery status
+  rpc GetMessageStatus(GetMessageStatusRequest) returns (GetMessageStatusResponse);
+  
+  // subscribe to messages for a service
+  rpc SubscribeToService(SubscribeToServiceRequest) returns (stream ServiceMessage);
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+// Message priority
+enum MessagePriority {
+  MESSAGE_PRIORITY_UNSPECIFIED = 0;
+  MESSAGE_PRIORITY_NORMAL = 1;
+  MESSAGE_PRIORITY_HIGH = 2;
+  MESSAGE_PRIORITY_URGENT = 3;
+}
+
+// Message status
+enum MessageStatus {
+  MESSAGE_STATUS_UNSPECIFIED = 0;
+  MESSAGE_STATUS_PENDING = 1;
+  MESSAGE_STATUS_SENT = 2;
+  MESSAGE_STATUS_DELIVERED = 3;
+  MESSAGE_STATUS_FAILED = 4;
+  MESSAGE_STATUS_EXPIRED = 5;
+}
+
+// ============================================================================
+// REQUEST MESSAGES
+// ============================================================================
+
+// Send message request
+message SendMessageRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string target_service = 2;
+  string message_type = 3;
+  bytes payload = 4;
+  map<string, string> headers = 5;
+  string source_service = 6;
+  MessagePriority priority = 7;
+  int64 ttl_ms = 8;              // Time to live in milliseconds
+  bool require_ack = 9;
+  bytes user_id = 10;            // UUID v7: User ID (16 bytes)
+}
+
+// Send batch messages request
+message SendBatchMessagesRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  repeated SendMessageRequest messages = 2;
+  string source_service = 3;
+  bool ordered = 4;
+}
+
+// Request-Reply request
+message RequestReplyRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string target_service = 2;
+  string request_type = 3;
+  bytes request_payload = 4;
+  map<string, string> headers = 5;
+  string source_service = 6;
+  int64 timeout_ms = 7;          // Timeout for waiting response
+  bytes user_id = 8;             // UUID v7: User ID (16 bytes)
+}
+
+// Broadcast message request
+message BroadcastMessageRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  repeated string target_services = 2;
+  string message_type = 3;
+  bytes payload = 4;
+  map<string, string> headers = 5;
+  string source_service = 6;
+  bool exclude_self = 7;
+  bytes user_id = 8;             // UUID v7: User ID (16 bytes)
+}
+
+// Get message status request
+message GetMessageStatusRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  bytes message_id = 2;          // UUID v7: Message ID (16 bytes)
+}
+
+// Subscribe to service request
+message SubscribeToServiceRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string service_name = 2;
+  repeated string message_types = 3;
+  bytes consumer_id = 4;         // UUID v7: Consumer ID (16 bytes)
+  google.protobuf.Timestamp from_timestamp = 5;
+}
+
+// ============================================================================
+// RESPONSE MESSAGES
+// ============================================================================
+
+// Send message response
+message SendMessageResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    SendMessageData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Send message data
+message SendMessageData {
+  bytes message_id = 1;          // UUID v7: Message ID (16 bytes)
+  MessageStatus status = 2;
+  google.protobuf.Timestamp sent_at = 3;
+}
+
+// Send batch messages response
+message SendBatchMessagesResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    SendBatchMessagesData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Send batch messages data
+message SendBatchMessagesData {
+  bytes batch_id = 1;            // UUID v7: Batch ID (16 bytes)
+  int32 sent_count = 2;
+  int32 failed_count = 3;
+  repeated BatchMessageResult results = 4;
+  google.protobuf.Timestamp sent_at = 5;
+}
+
+// Request-Reply response
+message RequestReplyResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    RequestReplyData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Request-Reply data
+message RequestReplyData {
+  bytes request_id = 1;          // UUID v7: Request ID (16 bytes)
+  bytes response_payload = 2;
+  map<string, string> response_headers = 3;
+  google.protobuf.Timestamp responded_at = 4;
+  int64 latency_ms = 5;
+}
+
+// Broadcast message response
+message BroadcastMessageResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    BroadcastMessageData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Broadcast message data
+message BroadcastMessageData {
+  bytes broadcast_id = 1;        // UUID v7: Broadcast ID (16 bytes)
+  int32 recipients_count = 2;
+  repeated string recipient_services = 3;
+  google.protobuf.Timestamp broadcast_at = 4;
+}
+
+// Get message status response
+message GetMessageStatusResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    GetMessageStatusData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Get message status data
+message GetMessageStatusData {
+  bool found = 1;
+  bytes message_id = 2;          // UUID v7: Message ID (16 bytes)
+  MessageStatus status = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp delivered_at = 5;
+  int32 retry_count = 6;
+  string error_message = 7;
+}
+
+// ============================================================================
+// DATA MESSAGES
+// ============================================================================
+
+// Batch message result
+message BatchMessageResult {
+  bytes message_id = 1;          // UUID v7: Message ID (16 bytes)
+  bool success = 2;
+  MessageStatus status = 3;
+  string error_message = 4;
+}
+
+// Service message (streaming response)
+message ServiceMessage {
+  bytes message_id = 1;          // UUID v7: Message ID (16 bytes)
+  string source_service = 2;
+  string target_service = 3;
+  string message_type = 4;
+  bytes payload = 5;
+  map<string, string> headers = 6;
+  bytes correlation_id = 7;      // UUID v7: Correlation ID (16 bytes)
+  MessagePriority priority = 8;
+  google.protobuf.Timestamp sent_at = 9;
+  google.protobuf.Timestamp received_at = 10;
+}

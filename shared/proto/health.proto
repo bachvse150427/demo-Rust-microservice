@@ -1,0 +1,172 @@
+syntax = "proto3";
+
+package usc.health.v1;
+
+import "common.proto";
+import "google/protobuf/timestamp.proto";
+
+// Health Check Service (Standard gRPC Health Check Protocol)
+// All 24 USC Platform services implement this interface
+
+// ============================================================================
+// Health Check Service
+// ============================================================================
+
+service Health {
+  // Check service health status
+  rpc Check(HealthCheckRequest) returns (HealthCheckResponse);
+  
+  // Watch service health status (streaming)
+  rpc Watch(HealthCheckRequest) returns (stream HealthCheckResponse);
+}
+
+// ============================================================================
+// Health Check Messages
+// ============================================================================
+
+// Health check request
+message HealthCheckRequest {
+  string service = 1;  // Service name to check (empty = overall health)
+}
+
+// Health check response
+message HealthCheckResponse {
+  ServingStatus status = 1;  // Current serving status
+  google.protobuf.Timestamp timestamp = 2;  // When check was performed
+  repeated ComponentHealth components = 3;  // Health of individual components
+  string version = 4;  // Service version
+  int64 uptime_seconds = 5;  // Service uptime in seconds
+}
+
+// Serving status (compatible with grpc.health.v1)
+enum ServingStatus {
+  SERVING_STATUS_UNSPECIFIED = 0;
+  SERVING_STATUS_SERVING = 1;      // Service is healthy and serving
+  SERVING_STATUS_NOT_SERVING = 2;  // Service is not serving
+  SERVING_STATUS_UNKNOWN = 3;      // Health status unknown
+  SERVING_STATUS_DEGRADED = 4;     // Service is serving but degraded
+}
+
+// Component health (database, cache, external services, etc.)
+message ComponentHealth {
+  string name = 1;              // Component name (e.g., "scylladb", "redis", "kafka")
+  ComponentStatus status = 2;   // Component status
+  string message = 3;           // Status message (optional)
+  google.protobuf.Timestamp last_check = 4;  // When component was last checked
+  int64 response_time_ms = 5;   // Response time in milliseconds
+}
+
+// Component status
+enum ComponentStatus {
+  COMPONENT_STATUS_UNSPECIFIED = 0;
+  COMPONENT_STATUS_HEALTHY = 1;    // Component is healthy
+  COMPONENT_STATUS_UNHEALTHY = 2;  // Component is unhealthy
+  COMPONENT_STATUS_DEGRADED = 3;   // Component is degraded
+  COMPONENT_STATUS_UNKNOWN = 4;    // Component status unknown
+}
+
+// ============================================================================
+// Readiness and Liveness Probes
+// ============================================================================
+
+// Readiness probe request
+message ReadinessRequest {
+  // Empty - checks if service is ready to accept traffic
+}
+
+// Readiness probe response
+message ReadinessResponse {
+  bool ready = 1;  // True if service is ready
+  string message = 2;  // Optional message
+  repeated string blocking_components = 3;  // Components blocking readiness
+}
+
+// Liveness probe request
+message LivenessRequest {
+  // Empty - checks if service is alive
+}
+
+// Liveness probe response
+message LivenessResponse {
+  bool alive = 1;  // True if service is alive
+  google.protobuf.Timestamp timestamp = 2;  // Current timestamp
+}
+
+// ============================================================================
+// Service Information
+// ============================================================================
+
+// Service info request
+message ServiceInfoRequest {
+  // Empty - gets service information
+}
+
+// Service info response
+message ServiceInfoResponse {
+  string service_name = 1;      // Service name (e.g., "service-01-gateway")
+  string version = 2;           // Service version (e.g., "1.0.0")
+  string build_time = 3;        // Build timestamp
+  string git_commit = 4;        // Git commit hash
+  google.protobuf.Timestamp started_at = 5;  // When service started
+  int64 uptime_seconds = 6;     // Service uptime
+  map<string, string> metadata = 7;  // Additional metadata
+}
+
+// ============================================================================
+// Metrics Summary
+// ============================================================================
+
+// Metrics request
+message MetricsRequest {
+  // Empty - gets basic metrics
+}
+
+// Metrics response
+message MetricsResponse {
+  int64 total_requests = 1;     // Total requests processed
+  int64 failed_requests = 2;    // Total failed requests
+  double error_rate = 3;        // Error rate (0.0 to 1.0)
+  double avg_response_time_ms = 4;  // Average response time
+  double p95_response_time_ms = 5;  // P95 response time
+  double p99_response_time_ms = 6;  // P99 response time
+  int64 active_connections = 7; // Active connections
+  google.protobuf.Timestamp collected_at = 8;  // When metrics were collected
+  usc.common.v1.RateLimit rate_limit = 9;  // Current rate limit status (from common.proto)
+}
+
+// ============================================================================
+// Standards Documentation
+// ============================================================================
+
+// UUID v7 Standard (from common.proto)
+// - Use bytes (16 bytes) for all ID fields
+// - 56% smaller than string representation
+// - Time-ordered and sortable
+// - Example: bytes user_id = 1;
+
+// Timestamp Standard (from common.proto)
+// - Use google.protobuf.Timestamp for all time fields
+// - Timezone-aware (UTC)
+// - Nanosecond precision
+// - Example: google.protobuf.Timestamp created_at = 1;
+
+// Money Standard (from common.proto)
+// - Use int64 for monetary amounts (cents/smallest unit)
+// - No floating-point precision errors
+// - Example: int64 price_cents = 1;  // $19.99 = 1999 cents
+
+// Status Standard (from common.proto)
+// - Use enums instead of strings (95% smaller)
+// - Example: usc.common.v1.Status status = 1;
+
+// Pagination Standard (from common.proto)
+// - Use PaginationRequest/PaginationResponse for list operations
+// - Example: usc.common.v1.PaginationRequest pagination = 1;
+
+// Error Handling Standard (from common.proto)
+// - Use oneof for success/error responses
+// - Example: oneof result { User user = 1; usc.common.v1.Error error = 2; }
+
+// Metadata Standard (from common.proto)
+// - Use Metadata for created_at, updated_at, version
+// - Example: usc.common.v1.Metadata metadata = 1;

@@ -1,0 +1,103 @@
+[package]
+name = "usc-platform-shared"
+version = "0.1.0"
+edition = "2021"
+authors = ["USC Platform Team"]
+description = "Shared library for USC Platform 23 Rust microservices"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/usc-platform/shared"
+
+[dependencies]
+# Async Runtime (from workspace)
+tokio.workspace = true
+
+# gRPC & Protocol Buffers (from workspace)
+tonic.workspace = true
+prost.workspace = true
+prost-types.workspace = true
+
+# Serialization (from workspace)
+serde.workspace = true
+serde_json.workspace = true
+
+# Database (from workspace)
+redis.workspace = true
+clickhouse.workspace = true
+# InfluxDB accessed via Service-17 Analytics gRPC API
+scylla.workspace = true
+qdrant-client.workspace = true
+# Quickwit accessed via Service-16 Search gRPC API
+
+# Error Handling (from workspace)
+thiserror.workspace = true
+anyhow.workspace = true
+
+# Security (from workspace)
+jsonwebtoken.workspace = true
+argon2.workspace = true
+ed25519-dalek.workspace = true
+aes-gcm.workspace = true
+rsa.workspace = true
+
+# Logging & Observability (from workspace)
+tracing.workspace = true
+tracing-subscriber.workspace = true
+opentelemetry.workspace = true
+opentelemetry-otlp.workspace = true
+opentelemetry_sdk.workspace = true
+prometheus.workspace = true
+
+# Utilities (from workspace)
+uuid.workspace = true
+chrono.workspace = true
+base64.workspace = true
+hex.workspace = true
+url.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+urlencoding.workspace = true
+fastrand.workspace = true
+regex.workspace = true
+
+# Configuration (from workspace)
+config.workspace = true
+dotenv.workspace = true
+toml.workspace = true
+
+# HTTP Client (from workspace - only for external APIs: Stripe, PayPal, etc.)
+# Internal services use gRPC only
+reqwest.workspace = true
+
+# Notifications (from workspace)
+lettre.workspace = true
+
+# Compression (from workspace)
+flate2.workspace = true
+
+# OAuth (from workspace)
+oauth2.workspace = true
+
+# Async trait (from workspace)
+async-trait.workspace = true
+
+# Kafka (from workspace)
+rdkafka.workspace = true
+
+# Rate Limiting (from workspace)
+governor.workspace = true
+
+# Circuit Breaker (from workspace)
+tower.workspace = true
+tower-http.workspace = true
+
+[features]
+default = []
+# Enable CLI fallback for KafkaAdmin when rdkafka times out
+kafka-cli-fallback = []
+# Note: Logging is always available via tracing (already a dependency)
+# No separate feature needed since tracing is always included
+
+[dev-dependencies]
+tokio-test.workspace = true
+mockall.workspace = true
+

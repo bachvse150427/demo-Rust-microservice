@@ -1,0 +1,1898 @@
+# ========================================
+# USC SOCIAL PLATFORM - DOCKER COMPOSE (RUST)
+# Complete 24 Rust Services + Infrastructure
+# ========================================
+
+services:
+  # ========================================
+  # INFRASTRUCTURE SERVICES
+  # ========================================
+
+  # Redis Cluster (3 masters + 3 replicas)
+  redis-master-1:
+    image: redis:7.4-alpine
+    container_name: usc-redis-master-1
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+    command: [
+      "redis-server",
+      "--port", "6379",
+      "--cluster-enabled", "yes",
+      "--cluster-config-file", "nodes.conf",
+      "--cluster-node-timeout", "5000",
+      "--appendonly", "yes",
+      "--requirepass", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}",
+      "--masterauth", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}"
+    ]
+    ports:
+      - "6379:6379"
+      - "16379:16379"
+    volumes:
+      - redis_master_1_data:/data
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  redis-master-2:
+    image: redis:7.4-alpine
+    container_name: usc-redis-master-2
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+    command: [
+      "redis-server",
+      "--port", "6379",
+      "--cluster-enabled", "yes",
+      "--cluster-config-file", "nodes.conf",
+      "--cluster-node-timeout", "5000",
+      "--appendonly", "yes",
+      "--requirepass", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}",
+      "--masterauth", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}"
+    ]
+    ports:
+      - "6380:6379"
+      - "16380:16379"
+    volumes:
+      - redis_master_2_data:/data
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  redis-master-3:
+    image: redis:7.4-alpine
+    container_name: usc-redis-master-3
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+    command: [
+      "redis-server",
+      "--port", "6379",
+      "--cluster-enabled", "yes",
+      "--cluster-config-file", "nodes.conf",
+      "--cluster-node-timeout", "5000",
+      "--appendonly", "yes",
+      "--requirepass", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}",
+      "--masterauth", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}"
+    ]
+    ports:
+      - "6381:6379"
+      - "16381:16379"
+    volumes:
+      - redis_master_3_data:/data
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  redis-replica-1:
+    image: redis:7.4-alpine
+    container_name: usc-redis-replica-1
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+    command: [
+      "redis-server",
+      "--port", "6379",
+      "--cluster-enabled", "yes",
+      "--cluster-config-file", "nodes.conf",
+      "--cluster-node-timeout", "5000",
+      "--appendonly", "yes",
+      "--requirepass", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}",
+      "--masterauth", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}"
+    ]
+    ports:
+      - "6382:6379"
+      - "16382:16379"
+    volumes:
+      - redis_replica_1_data:/data
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  redis-replica-2:
+    image: redis:7.4-alpine
+    container_name: usc-redis-replica-2
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+    command: [
+      "redis-server",
+      "--port", "6379",
+      "--cluster-enabled", "yes",
+      "--cluster-config-file", "nodes.conf",
+      "--cluster-node-timeout", "5000",
+      "--appendonly", "yes",
+      "--requirepass", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}",
+      "--masterauth", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}"
+    ]
+    ports:
+      - "6383:6379"
+      - "16383:16379"
+    volumes:
+      - redis_replica_2_data:/data
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  redis-replica-3:
+    image: redis:7.4-alpine
+    container_name: usc-redis-replica-3
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+    command: [
+      "redis-server",
+      "--port", "6379",
+      "--cluster-enabled", "yes",
+      "--cluster-config-file", "nodes.conf",
+      "--cluster-node-timeout", "5000",
+      "--appendonly", "yes",
+      "--requirepass", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}",
+      "--masterauth", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}"
+    ]
+    ports:
+      - "6384:6379"
+      - "16384:16379"
+    volumes:
+      - redis_replica_3_data:/data
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # Redis Cluster Initialization Service
+  redis-cluster-init:
+    image: redis:7.4-alpine
+    container_name: usc-redis-cluster-init
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+    command: [
+      "sh", "-c",
+      "sleep 10 && 
+       echo 'Checking if cluster is already initialized...' &&
+       if redis-cli -h redis-master-1 -p 6379 -a ${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30} cluster nodes 2>/dev/null | grep -q master; then
+         echo 'Cluster already exists, skipping initialization';
+         exit 0;
+       else
+         echo 'Initializing new cluster...' &&
+         redis-cli -a ${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30} --cluster create redis-master-1:6379 redis-master-2:6379 redis-master-3:6379 redis-replica-1:6379 redis-replica-2:6379 redis-replica-3:6379 --cluster-replicas 1 --cluster-yes;
+       fi"
+    ]
+    depends_on:
+      redis-master-1:
+        condition: service_healthy
+      redis-master-2:
+        condition: service_healthy
+      redis-master-3:
+        condition: service_healthy
+      redis-replica-1:
+        condition: service_healthy
+      redis-replica-2:
+        condition: service_healthy
+      redis-replica-3:
+        condition: service_healthy
+    networks:
+      - usc-network
+    restart: "no"
+
+
+  # ClickHouse
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    container_name: usc-clickhouse
+    environment:
+      CLICKHOUSE_DB: usc_analytics
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: "password"
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8123/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # InfluxDB
+  influxdb:
+    image: influxdb:2.7-alpine
+    container_name: usc-influxdb
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: password
+      DOCKER_INFLUXDB_INIT_ORG: usc
+      DOCKER_INFLUXDB_INIT_BUCKET: metrics
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: 1c1b8b9c9a1a4f0bb9e8f7c26a5c2b142c8e9a7d6e2a45b09f6a3cd1f9d2e7ab
+    ports:
+      - "8086:8086"
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8086/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Quickwit (Elasticsearch-compatible search engine)
+  quickwit:
+    image: quickwit/quickwit:latest
+    container_name: usc-quickwit
+    environment:
+      - QW_CONFIG=/etc/quickwit/quickwit.yaml
+    command: ["run", "--config", "/etc/quickwit/quickwit.yaml"]
+    volumes:
+      - quickwit_data:/var/quickwit
+      - ./quickwit-config:/etc/quickwit
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:7280/ui/search > /dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+
+  # Kafka Cluster (3 brokers in KRaft mode - no ZooKeeper)
+  kafka-broker-1:
+    image: apache/kafka:3.7.0
+    container_name: usc-kafka-broker-1
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,EXTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-broker-1:9092,EXTERNAL://localhost:29092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-broker-1:9093,2@kafka-broker-2:9093,3@kafka-broker-3:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: true
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      # Message size limits
+      KAFKA_MESSAGE_MAX_BYTES: 10485760  # 10MB
+      KAFKA_REPLICA_FETCH_MAX_BYTES: 10485760  # 10MB
+      KAFKA_SOCKET_REQUEST_MAX_BYTES: 104857600  # 100MB
+      # Performance tuning
+      KAFKA_NUM_NETWORK_THREADS: 8
+      KAFKA_NUM_IO_THREADS: 8
+      KAFKA_SOCKET_SEND_BUFFER_BYTES: 102400  # 100KB
+      KAFKA_SOCKET_RECEIVE_BUFFER_BYTES: 102400  # 100KB
+      KAFKA_LOG_FLUSH_INTERVAL_MESSAGES: 10000
+      KAFKA_LOG_FLUSH_INTERVAL_MS: 1000
+      # Default topic configurations for high availability
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+    volumes:
+      - kafka_broker_1_data:/var/lib/kafka/data
+    user: "1000:1000"
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 9092 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  kafka-broker-2:
+    image: apache/kafka:3.7.0
+    container_name: usc-kafka-broker-2
+    ports:
+      - "9093:9092"
+      - "29093:29093"
+    environment:
+      KAFKA_NODE_ID: 2
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,EXTERNAL://0.0.0.0:29093,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-broker-2:9092,EXTERNAL://localhost:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-broker-1:9093,2@kafka-broker-2:9093,3@kafka-broker-3:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: true
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      # Message size limits
+      KAFKA_MESSAGE_MAX_BYTES: 10485760  # 10MB
+      KAFKA_REPLICA_FETCH_MAX_BYTES: 10485760  # 10MB
+      KAFKA_SOCKET_REQUEST_MAX_BYTES: 104857600  # 100MB
+      # Performance tuning
+      KAFKA_NUM_NETWORK_THREADS: 8
+      KAFKA_NUM_IO_THREADS: 8
+      KAFKA_SOCKET_SEND_BUFFER_BYTES: 102400  # 100KB
+      KAFKA_SOCKET_RECEIVE_BUFFER_BYTES: 102400  # 100KB
+      KAFKA_LOG_FLUSH_INTERVAL_MESSAGES: 10000
+      KAFKA_LOG_FLUSH_INTERVAL_MS: 1000
+      # Default topic configurations for high availability
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+    volumes:
+      - kafka_broker_2_data:/var/lib/kafka/data
+    user: "1000:1000"
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 9092 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  kafka-broker-3:
+    image: apache/kafka:3.7.0
+    container_name: usc-kafka-broker-3
+    ports:
+      - "9094:9092"
+      - "29094:29094"
+    environment:
+      KAFKA_NODE_ID: 3
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,EXTERNAL://0.0.0.0:29094,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-broker-3:9092,EXTERNAL://localhost:29094
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-broker-1:9093,2@kafka-broker-2:9093,3@kafka-broker-3:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: true
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      # Message size limits
+      KAFKA_MESSAGE_MAX_BYTES: 10485760  # 10MB
+      KAFKA_REPLICA_FETCH_MAX_BYTES: 10485760  # 10MB
+      KAFKA_SOCKET_REQUEST_MAX_BYTES: 104857600  # 100MB
+      # Performance tuning
+      KAFKA_NUM_NETWORK_THREADS: 8
+      KAFKA_NUM_IO_THREADS: 8
+      KAFKA_SOCKET_SEND_BUFFER_BYTES: 102400  # 100KB
+      KAFKA_SOCKET_RECEIVE_BUFFER_BYTES: 102400  # 100KB
+      KAFKA_LOG_FLUSH_INTERVAL_MESSAGES: 10000
+      KAFKA_LOG_FLUSH_INTERVAL_MS: 1000
+      # Default topic configurations for high availability
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+    volumes:
+      - kafka_broker_3_data:/var/lib/kafka/data
+    user: "1000:1000"
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 9092 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  # Legacy Kafka alias for backward compatibility
+  kafka:
+    image: alpine:latest
+    container_name: usc-kafka-proxy
+    command: [
+      "sh", "-c",
+      "echo 'Kafka cluster is available at kafka-broker-1:9092, kafka-broker-2:9092, kafka-broker-3:9092' &&
+       echo 'Use kafka-broker-1:9092 as bootstrap server for client connections' &&
+       sleep infinity"
+    ]
+    depends_on:
+      kafka-broker-1:
+        condition: service_healthy
+      kafka-broker-2:
+        condition: service_healthy
+      kafka-broker-3:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD-SHELL", "echo 'Kafka proxy is running' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Schema Registry (Confluent Schema Registry for Kafka)
+  schema-registry:
+    image: confluentinc/cp-schema-registry:7.5.0
+    container_name: usc-schema-registry
+    ports:
+      - "8081:8081"  # Schema Registry REST API port (default Confluent port)
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_KAFKASTORE_TOPIC: _schemas
+      SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR: 3
+      SCHEMA_REGISTRY_MASTER_ELIGIBILITY: "true"
+    depends_on:
+      kafka-broker-1:
+        condition: service_healthy
+      kafka-broker-2:
+        condition: service_healthy
+      kafka-broker-3:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8081/subjects || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  # Prometheus
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: usc-prometheus
+    user: "65534:65534"  # Run as nobody user to avoid permission issues
+    ports:
+      - "9091:9091"  # USC Platform standard Prometheus port
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/rules:/etc/prometheus/rules:ro
+      - ./monitoring/alerts:/etc/prometheus/alerts:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+      - '--web.listen-address=0.0.0.0:9091'
+      - '--config.file=/etc/prometheus/prometheus.yml'
+    networks:
+      - usc-network
+    restart: unless-stopped
+
+  # Grafana
+  grafana:
+    image: grafana/grafana:10.2.0
+    container_name: usc-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    networks:
+      - usc-network
+    restart: unless-stopped
+
+  # Vector Database (Qdrant)
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: usc-qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 5s bash -c '</dev/tcp/localhost/6333' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  # ScyllaDB Cluster (3 Nodes for Production RF=3)
+  # Node 1: Seed node
+  scylladb-node1:
+    image: scylladb/scylla:5.4
+    container_name: usc-scylladb-node1
+    ports:
+      - "9042:9042"  # CQL port
+      - "19042:19042"  # Prometheus metrics
+    volumes:
+      - scylladb_node1_data:/var/lib/scylla
+    networks:
+      usc-network:
+        ipv4_address: 172.20.0.10
+        aliases:
+          - scylladb  # Alias for backward compatibility
+    command: --smp 1 --memory 512M --overprovisioned 1 --seeds=172.20.0.10
+    healthcheck:
+      test: ["CMD-SHELL", "nodetool status | grep -E '^UN.*172.20.0.10' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 90s
+    restart: unless-stopped
+
+  # Node 2: Joins seed
+  scylladb-node2:
+    image: scylladb/scylla:5.4
+    container_name: usc-scylladb-node2
+    ports:
+      - "9043:9042"  # CQL port (mapped to different host port)
+      - "19043:19042"  # Prometheus metrics
+    volumes:
+      - scylladb_node2_data:/var/lib/scylla
+    networks:
+      usc-network:
+        ipv4_address: 172.20.0.11
+    command: --smp 1 --memory 512M --overprovisioned 1 --seeds=172.20.0.10
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nodetool status | grep -E '^UN.*172.20.0.11' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 90s
+    restart: unless-stopped
+
+  # Node 3: Completes 3-node cluster for production RF=3
+  scylladb-node3:
+    image: scylladb/scylla:5.4
+    container_name: usc-scylladb-node3
+    ports:
+      - "9044:9042"  # CQL port (mapped to different host port)
+      - "19044:19042"  # Prometheus metrics
+    volumes:
+      - scylladb_node3_data:/var/lib/scylla
+    networks:
+      usc-network:
+        ipv4_address: 172.20.0.12
+    command: --smp 1 --memory 256M --overprovisioned 1 --seeds=172.20.0.10
+    ulimits:
+      memlock: -1
+      nofile: 65536
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nodetool status | grep -E '^UN.*172.20.0.12' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 15
+      start_period: 120s
+    restart: unless-stopped
+
+  # Alias for backward compatibility (points to node1)
+  scylladb:
+    image: busybox
+    container_name: usc-scylladb-alias
+    networks:
+      - usc-network
+    command: "true"
+    depends_on:
+      - scylladb-node1
+      - scylladb-node2
+      - scylladb-node3
+
+  # Object Storage (MinIO as S3-compatible)
+  minio:
+    image: minio/minio:latest
+    container_name: usc-minio
+    ports:
+      - "9030:9000"
+      - "9031:9001"
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: password
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9031"
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    restart: unless-stopped
+
+# ========================================
+# ML INFRASTRUCTURE - TRITON SERVER
+# ========================================
+# Single Triton server handles all ML models
+# Backend auto-selected via model config.pbtxt
+#
+# Usage: docker-compose --profile ml-external up -d
+#
+# ========================================
+
+  # ========================================
+  # TRITON INFERENCE SERVER
+  # ========================================
+  triton-server:
+    image: nvcr.io/nvidia/tritonserver:24.01-py3
+    container_name: usc-triton-unified
+    ports:
+      - "8030:8030"    # gRPC inference endpoint
+      - "9030:9030"    # Metrics endpoint
+    command: >
+      tritonserver
+      --model-repository=/models
+      --grpc-port=8030
+      --metrics-port=9030
+      --log-verbose=1
+      --strict-model-config=false
+      --exit-on-error=false
+      --backend-directory=/opt/tritonserver/backends
+      --backend-config=tensorrt,version=8.6
+      --backend-config=onnxruntime,version=1.16
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+      - TRITON_SERVER_CPU_ONLY=0
+      - LD_LIBRARY_PATH=/opt/tritonserver/backends/tensorrt:/opt/tritonserver/backends/onnxruntime:$LD_LIBRARY_PATH
+    volumes:
+      # Model repository - each model has config.pbtxt specifying backend
+      - ./ml-models:/models
+      - triton_cache:/tmp
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks:
+      - usc-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8030/v2/health/ready || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+    profiles:
+      - ml-external
+
+  # ========================================
+  # ML TRAINING CONTAINER (Development)
+  # ========================================
+  # This container:
+  # 1. Listens to Kafka for training requests from Service-13 AI
+  # 2. Executes training scripts in /workspace/ml-training/
+  # 3. Exports models to ONNX format
+  # 4. Uploads trained models to MinIO
+  # 5. Publishes completion events back to Kafka
+  ml-trainer:
+    image: pytorch/pytorch:2.1.0-cuda12.1-cudnn8-runtime
+    container_name: usc-ml-trainer
+    working_dir: /workspace
+    # Start Kafka consumer automatically
+    command: >
+      bash -c "
+      echo '🚀 Installing dependencies...' &&
+      pip install --quiet kafka-python minio &&
+      echo '✅ Dependencies installed' &&
+      echo '🎧 Starting Kafka consumer for training requests...' &&
+      python /workspace/ml-training/kafka_consumer.py
+      "
+    environment:
+      - PYTHONUNBUFFERED=1
+      # MinIO Configuration
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ACCESS_KEY=admin
+      - MINIO_SECRET_KEY=password
+      # Kafka Configuration
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+      - KAFKA_GROUP_ID=ml-trainer-group
+      - KAFKA_TOPIC_REQUEST=ai.training.request
+      - KAFKA_TOPIC_COMPLETED=ai.training.completed
+      - KAFKA_TOPIC_FAILED=ai.training.failed
+    volumes:
+      # Mount model architectures and training scripts
+      - ../../usc-22-rust-services/service-13-ai/ml-training:/workspace/ml-training
+      # Mount training data
+      - ml_training_data:/workspace/data
+      # Mount trained models output
+      - ml_trained_models:/workspace/models
+    networks:
+      - usc-network
+    depends_on:
+      kafka:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD-SHELL", "ps aux | grep kafka_consumer.py | grep -v grep || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+    profiles:
+      - ml-training
+
+# ========================================
+# USC RUST MICROSERVICES (23 SERVICES)
+# ========================================
+
+  # Service 01: Gateway
+  service-01-gateway:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-01-gateway/Dockerfile
+    container_name: usc-gateway-rust
+    ports:
+      - "8001:8001"  # gRPC service port
+      - "9001:9001"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=gateway_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+      - TOKEN_SECRET=your-super-secret-token-key-change-in-production-min-32-chars
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      scylladb-node3:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8001 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 02: Auth
+  service-02-auth:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-02-auth/Dockerfile
+    container_name: usc-auth-rust
+    ports:
+      - "8002:8002"  # Main service port
+      - "9002:9002"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=auth_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+      - TOKEN_SECRET=your-super-secret-token-key-change-in-production-min-32-chars
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      scylladb-node3:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8002 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 03: User
+  service-03-user:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-03-user/Dockerfile
+    container_name: usc-user-rust
+    ports:
+      - "8003:8003"  # Main service port
+      - "9003:9003"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=user_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      scylladb-node3:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8003 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 04: USC Blockchain Core (Substrate)
+  service-04-usc-blockchain-core:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-04-usc-blockchain-core/Dockerfile
+    container_name: usc-blockchain-rust
+    ports:
+      - "8004:8004"  # gRPC API
+      - "9004:9004"  # Metrics endpoint
+      - "9933:9933"  # Substrate HTTP RPC
+      - "30333:30333"  # P2P Network (libp2p)
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=blockchain_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - CHAIN_ID=usc-1
+      - TOKEN_SECRET=your-super-secret-token-key-change-in-production-min-32-chars
+      # Substrate Node Configuration
+      - USC_BASE_PATH=/data
+      - USC_CHAIN_SPEC=/app/configs/chain-spec-testnet.json
+      - USC_RPC_CORS=all
+      - USC_RPC_METHODS=unsafe
+      - USC_RPC_EXTERNAL=true
+      - USC_WS_EXTERNAL=true
+      - USC_PROMETHEUS_EXTERNAL=true
+      - USC_NAME=usc-node-docker
+      - USC_VALIDATOR=true
+      # ParityDB Configuration (Production Storage Backend)
+      - USC_STORAGE_BACKEND=paritydb
+      # Kafka Configuration
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+    volumes:
+      - blockchain_data:/data
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      scylladb-node3:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8004 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+
+  # Service 05: USC Wallet
+  service-05-usc-wallet:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-05-usc-wallet/Dockerfile
+    container_name: usc-wallet-rust
+    ports:
+      - "8005:8005"  # Main service port
+      - "9005:9005"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=wallet_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+    depends_on:
+      scylladb-node1:
+        condition: service_healthywww.youtube.com/watch?v=TTooMMD5szw
+      scylladb-node2:
+        condition: service_healthy
+      scylladb-node3:
+        condition: service_healthy
+      service-04-usc-blockchain-core:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8005 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 06: Security
+  service-06-security:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-06-security/Dockerfile
+    container_name: usc-security-rust
+    ports:
+      - "8006:8006"  # Main service port
+      - "9006:9006"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=security_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - INFLUX_HOST=http://influxdb:8086
+      - INFLUX_ORG=usc
+      - INFLUX_TOKEN=1c1b8b9c9a1a4f0bb9e8f7c26a5c2b142c8e9a7d6e2a45b09f6a3cd1f9d2e7ab
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+      - TOKEN_SECRET=your-super-secret-token-key-change-in-production-min-32-chars
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8006 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 07: Caching
+  service-07-caching:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-07-caching/Dockerfile
+    container_name: usc-caching-rust
+    ports:
+      - "8007:8007"  # Main service port
+      - "9007:9007"  # Metrics endpoint
+      - "17000:7000"  # Redis cluster communication (changed from 7000 to avoid macOS conflict)
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=cache_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+      - TOKEN_SECRET=your-super-secret-token-key-change-in-production-min-32-chars
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # Use netcat to verify the gRPC port is live (grpc_health_probe binary is not shipped here)
+      # Consistent with service-22, this keeps dependencies minimal while ensuring readiness
+      test: ["CMD-SHELL", "nc -z localhost 8007 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 08: Monitoring
+  service-08-monitoring:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-08-monitoring/Dockerfile
+    container_name: usc-monitoring-rust
+    ports:
+      - "8008:8008"  # Main service port
+      - "9008:9008"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=monitoring_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - INFLUX_HOST=http://influxdb:8086
+      - INFLUX_ORG=usc
+      - INFLUX_TOKEN=1c1b8b9c9a1a4f0bb9e8f7c26a5c2b142c8e9a7d6e2a45b09f6a3cd1f9d2e7ab
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+      - TOKEN_SECRET=your-super-secret-token-key-change-in-production-min-32-chars
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+      prometheus:
+        condition: service_started
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8008 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 09: Social
+  service-09-social:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-09-social/Dockerfile
+    container_name: usc-social-rust
+    ports:
+      - "8009:8009"  # Main service port
+      - "9009:9009"  # Metrics endpoint
+      - "8090:8090"  # WebSocket for real-time
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=social_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8009 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 10: USC Bilateral Rewards
+  service-10-usc-bilateral-rewards:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-10-usc-bilateral-rewards/Dockerfile
+    container_name: usc-rewards-rust
+    ports:
+      - "8010:8010"  # Main service port
+      - "9010:9010"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=rewards_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - INFLUX_HOST=http://influxdb:8086
+      - INFLUX_ORG=usc
+      - INFLUX_TOKEN=1c1b8b9c9a1a4f0bb9e8f7c26a5c2b142c8e9a7d6e2a45b09f6a3cd1f9d2e7ab
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=9000
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8010 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 11: Content Management
+  service-11-content-management:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-11-content-management/Dockerfile
+    container_name: usc-content-rust
+    ports:
+      - "8011:8011"  # Main service port
+      - "9011:9011"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=content_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - S3_ENDPOINT=http://minio:9000
+      - S3_ACCESS_KEY=admin
+      - S3_SECRET_KEY=password
+      - S3_BUCKET=content-storage
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8011 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 12: Video Service
+  service-12-video:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-12-video/Dockerfile
+    container_name: usc-video-rust
+    ports:
+      - "8012:8012"  # Main service port
+      - "9012:9012"  # Metrics endpoint
+      - "1935:1935"  # RTMP streaming
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=video_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - S3_ENDPOINT=http://minio:9000
+      - S3_ACCESS_KEY=admin
+      - S3_SECRET_KEY=password
+      - S3_BUCKET=video-storage
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8012 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 13: AI Service
+  # Provides 8 AI capabilities via gRPC:
+  # 1. Content Analysis (sentiment, classification)
+  # 2. Recommendation Engine (personalized content)
+  # 3. Fraud Detection (anomaly detection)
+  # 4. User Behavior Analysis (pattern recognition)
+  # 5. Notification Optimization (send time prediction)
+  # 6. Reward Optimization (gamification)
+  # 7. Real-time Streaming AI (live content analysis)
+  # 8. Model Management (deploy, version, A/B test)
+  #
+  # ML Infrastructure:
+  # - Unified Triton Inference Server (external, optional)
+  #   - Handles ALL model types via different backends
+  #   - ONNX Runtime backend (small models, RL models)
+  #   - TensorRT-LLM backend (large language models)
+  #   - TensorRT backend (optimized models)
+  service-13-ai:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-13-ai/Dockerfile
+    container_name: usc-ai-rust
+    ports:
+      - "8013:8013"  # Main service port
+      - "9013:9013"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=ai_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=9000
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+      # ML Infrastructure Configuration
+      # Unified Triton Inference Server (External - Optional)
+      # Single endpoint for ALL model types - Triton routes to appropriate backend
+      - TRITON_ENDPOINT=http://triton-server:8030
+      - TRITON_TIMEOUT_SECS=30
+      - TRITON_MAX_RETRIES=3
+      # Model Storage (MinIO/S3)
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ACCESS_KEY=admin
+      - MINIO_SECRET_KEY=password
+      - MINIO_BUCKET=ml-models
+    # volumes:
+      # ONNX models directory (embedded inference)
+      # Place small models (<1B params) here for embedded inference
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      clickhouse:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8013 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 14: Commerce Service
+  service-14-commerce:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-14-commerce/Dockerfile
+    container_name: usc-commerce-rust
+    ports:
+      - "8014:8014"  # Main service port
+      - "9014:9014"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=commerce_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=9000
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8014 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 15: Notification Service
+  service-15-notification:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-15-notification/Dockerfile
+    container_name: usc-notification-rust
+    ports:
+      - "8015:8015"  # Main service port
+      - "9015:9015"  # Metrics endpoint
+      - "8091:8091"  # WebSocket for real-time
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=notification_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=9000
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+      # AWS SES Configuration (optional)
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+      - AWS_REGION=${AWS_REGION:-ap-southeast-1}
+      - AWS_SES_FROM_EMAIL=${AWS_SES_FROM_EMAIL:-}
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8015 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 16: Search Service
+  service-16-search:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-16-search/Dockerfile
+    container_name: usc-search-rust
+    ports:
+      - "8016:8016"  # Main service port
+      - "9016:9016"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=search_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - QUICKWIT_HOST=quickwit
+      - QUICKWIT_PORT=7280
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=9000
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      quickwit:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      clickhouse:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8016 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 17: Analytics Service
+  service-17-analytics:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-17-analytics/Dockerfile
+    container_name: usc-analytics-rust
+    ports:
+      - "8017:8017"  # Main service port
+      - "9017:9017"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=analytics_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - INFLUX_HOST=http://influxdb:8086
+      - INFLUX_ORG=usc
+      - INFLUX_TOKEN=1c1b8b9c9a1a4f0bb9e8f7c26a5c2b142c8e9a7d6e2a45b09f6a3cd1f9d2e7ab
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=9000
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8017 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 18: Moderation Service
+  service-18-moderation:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-18-moderation/Dockerfile
+    container_name: usc-moderation-rust
+    ports:
+      - "8018:8018"  # Main service port
+      - "9018:9018"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=moderation_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8018 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 19: Recommendation Service
+  service-19-recommendation:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-19-recommendation/Dockerfile
+    container_name: usc-recommendation-rust
+    ports:
+      - "8019:8019"  # Main service port
+      - "9019:9019"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=recommendation_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=9000
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      clickhouse:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8019 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 20: Advertising Service
+  service-20-advertising:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-20-advertising/Dockerfile
+    container_name: usc-advertising-rust
+    ports:
+      - "8020:8020"  # Main service port
+      - "9020:9020"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=advertising_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=9000
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8020 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 21: Admin Service
+  service-21-admin:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-21-admin/Dockerfile
+    container_name: usc-admin-rust
+    ports:
+      - "8021:8021"  # Main service port
+      - "9021:9021"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=admin_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=9000
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8021 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 22: Kafka Messaging Service
+  service-22-kafka-messaging:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-22-kafka-messaging/Dockerfile
+      args:
+        SCYLLADB_NODES: scylladb-node1:9042
+    container_name: usc-kafka-messaging-rust
+    ports:
+      - "8022:8022"  # Main service port
+      - "9022:9022"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - TOKEN_SECRET=default-token-secret-min-32-chars-required-for-kafka-service
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_HOSTS=scylladb-node1:9042,scylladb-node2:9042,scylladb-node3:9042
+      - SCYLLADB_KEYSPACE=kafka_db  # Service-22 uses separate keyspace
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=9000
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+      - SCHEMA_REGISTRY_URL=http://schema-registry:8081  # Schema Registry service URL
+      - SKIP_DB_INIT=false  # Enable database initialization (can be set to true to skip)
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      schema-registry:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # Use netcat to check if gRPC port is listening (grpc_health_probe not available in container)
+      # gRPC uses HTTP/2, so port check is sufficient for basic health check
+      # netcat-openbsd is installed in Dockerfile for this purpose
+      test: ["CMD-SHELL", "nc -z localhost 8022 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s  # Allow time for database initialization
+    restart: unless-stopped
+
+  # Service 23: Jobs-Grab Service
+  service-23-jobs-grab:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-23-jobs-grab/Dockerfile
+    container_name: usc-jobs-grab-rust
+    ports:
+      - "8023:8023"  # Main service port
+      - "9023:9023"  # Metrics endpoint
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - TOKEN_SECRET=default-token-secret-min-32-chars-required-for-jobs-grab-service
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=usc_jobs_grab
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+      - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY:-}
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8023 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Service 24: World (Metaverse) Service
+  service-24-world:
+    build:
+      context: ../../
+      dockerfile: usc-22-rust-services/service-24-world/Dockerfile
+    container_name: usc-world-rust
+    ports:
+      - "8024:8024"  # Main service port
+      - "9024:9024"  # Metrics endpoint
+      - "8092:8092"  # WebSocket for real-time position updates
+    environment:
+      - RUST_LOG=info
+      - CONFIG_PATH=/app/configs/config.toml
+      - TOKEN_SECRET=default-token-secret-min-32-chars-required-for-world-service
+      - SCYLLADB_HOST=scylladb-node1
+      - SCYLLADB_PORT=9042
+      - SCYLLADB_KEYSPACE=world_db
+      - REDIS_HOST=redis-master-1
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-usc-platform-redis-secret-2025-11-30}
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - KAFKA_BROKERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+      # S3/MinIO for asset storage
+      - S3_ENDPOINT=http://minio:9000
+      - S3_ACCESS_KEY=admin
+      - S3_SECRET_KEY=password
+      - S3_BUCKET=metaverse-assets
+    depends_on:
+      scylladb-node1:
+        condition: service_healthy
+      scylladb-node2:
+        condition: service_healthy
+      scylladb-node3:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      kafka:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - usc-network
+    healthcheck:
+      # gRPC readiness via netcat because grpc_health_probe is not bundled in the runtime image
+      test: ["CMD-SHELL", "nc -z localhost 8024 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+# ========================================
+# NETWORKS
+# ========================================
+networks:
+  usc-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+# ========================================
+# VOLUMES
+# ========================================
+volumes:
+  # Redis Cluster Volumes
+  redis_master_1_data:
+    driver: local
+  redis_master_2_data:
+    driver: local
+  redis_master_3_data:
+    driver: local
+  redis_replica_1_data:
+    driver: local
+  redis_replica_2_data:
+    driver: local
+  redis_replica_3_data:
+    driver: local
+  # Legacy volume for backward compatibility
+  redis_data:
+    driver: local
+  clickhouse_data:
+    driver: local
+  influxdb_data:
+    driver: local
+  quickwit_data:
+    driver: local
+  kafka_broker_1_data:
+    driver: local
+  kafka_broker_2_data:
+    driver: local
+  kafka_broker_3_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+  qdrant_data:
+    driver: local
+  scylladb_node1_data:
+    driver: local
+  scylladb_node2_data:
+    driver: local
+  scylladb_node3_data:
+    driver: local
+  minio_data:
+    driver: local
+  blockchain_data:
+    driver: local
+  # Unified Triton Inference Server Volume
+  triton_cache:
+    driver: local
+  # ML Training Volumes
+  ml_training_data:
+    driver: local
+  ml_trained_models:
+    driver: local

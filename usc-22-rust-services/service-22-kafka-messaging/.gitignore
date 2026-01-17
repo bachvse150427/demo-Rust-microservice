@@ -1,0 +1,44 @@
+# Rust
+target/
+Cargo.lock
+**/*.rs.bk
+*.pdb
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Database
+# .sqlx/ - KEEP THIS IN GIT for offline mode (production best practice)
+# Generate with: cargo sqlx prepare --workspace -p service_22_kafka_messaging
+# See: SQLX_OFFLINE_SETUP.md for details
+
+# Build artifacts
+dist/
+build/
+
+# Test coverage
+coverage/
+*.profdata
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+

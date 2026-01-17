@@ -1,0 +1,338 @@
+/*
+ * USC Platform - Service-22 Kafka Messaging
+ * File: event_sourcing.proto
+ * Purpose: Event store and state reconstruction for event sourcing patterns
+ * Package: usc.kafka.v1
+ * Last Updated: 2025-12-31
+ */
+
+syntax = "proto3";
+
+package usc.kafka.v1;
+
+import "common.proto";
+import "google/protobuf/timestamp.proto";
+
+// ============================================================================
+// Event Sourcing Service
+// ============================================================================
+
+// event sourcing service provides event store and state reconstruction
+//
+// Features:
+// - event storage
+// - batch event storage
+// - event retrieval by aggregate
+// - event retrieval by type
+// - state reconstruction
+// - snapshot management
+service EventSourcingService {
+  // store an event in the event store
+  rpc StoreEvent(StoreEventRequest) returns (StoreEventResponse);
+  
+  // store multiple events atomically
+  rpc StoreBatchEvents(StoreBatchEventsRequest) returns (StoreBatchEventsResponse);
+  
+  // get events for an aggregate
+  rpc GetEvents(GetEventsRequest) returns (GetEventsResponse);
+  
+  // get events by type
+  rpc GetEventsByType(GetEventsByTypeRequest) returns (GetEventsResponse);
+  
+  // reconstruct aggregate state from events
+  rpc ReconstructState(ReconstructStateRequest) returns (ReconstructStateResponse);
+  
+  // get a snapshot of aggregate state
+  rpc GetSnapshot(GetSnapshotRequest) returns (GetSnapshotResponse);
+  
+  // Create a snapshot of aggregate state
+  rpc CreateSnapshot(CreateSnapshotRequest) returns (CreateSnapshotResponse);
+  
+  // Subscribe to events (streaming)
+  rpc SubscribeToEvents(SubscribeToEventsRequest) returns (stream EventNotification);
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+// Event status
+enum EventStatus {
+  EVENT_STATUS_UNSPECIFIED = 0;
+  EVENT_STATUS_STORED = 1;
+  EVENT_STATUS_PROCESSING = 2;
+  EVENT_STATUS_PROCESSED = 3;
+  EVENT_STATUS_FAILED = 4;
+}
+
+// Snapshot status
+enum SnapshotStatus {
+  SNAPSHOT_STATUS_UNSPECIFIED = 0;
+  SNAPSHOT_STATUS_ACTIVE = 1;
+  SNAPSHOT_STATUS_SUPERSEDED = 2;
+  SNAPSHOT_STATUS_INVALID = 3;
+}
+
+// ============================================================================
+// REQUEST MESSAGES
+// ============================================================================
+
+// Store event request
+message StoreEventRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  bytes aggregate_id = 2;        // UUID v7: Aggregate ID (16 bytes)
+  string aggregate_type = 3;
+  string event_type = 4;
+  bytes event_data = 5;
+  map<string, string> metadata = 6;
+  int64 expected_version = 7;    // Optimistic concurrency control
+  optional bytes causation_id = 8;        // UUID v7: Causation ID (16 bytes)
+  optional string source_service = 9;
+}
+
+// Store batch events request
+message StoreBatchEventsRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  bytes aggregate_id = 2;        // UUID v7: Aggregate ID (16 bytes)
+  string aggregate_type = 3;
+  repeated BatchEventData events = 4;
+  int64 expected_version = 5;
+  optional string source_service = 6;
+}
+
+// Batch event data
+message BatchEventData {
+  string event_type = 1;
+  bytes event_data = 2;
+  map<string, string> metadata = 3;
+  optional bytes causation_id = 4;        // UUID v7: Causation ID (16 bytes)
+}
+
+// Get events request
+message GetEventsRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  bytes aggregate_id = 2;        // UUID v7: Aggregate ID (16 bytes)
+  string aggregate_type = 3;
+  int64 from_sequence = 4;
+  int64 to_sequence = 5;
+  int32 max_count = 6;
+}
+
+// Get events by type request
+message GetEventsByTypeRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string event_type = 2;
+  optional google.protobuf.Timestamp from_timestamp = 3;
+  optional google.protobuf.Timestamp to_timestamp = 4;
+  int32 page_size = 5;           // Items per page (default: 50, max: 1000)
+  string page_token = 6;         // Token from previous response
+}
+
+// Reconstruct state request
+message ReconstructStateRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  bytes aggregate_id = 2;        // UUID v7: Aggregate ID (16 bytes)
+  string aggregate_type = 3;
+  int64 up_to_sequence = 4;      // 0 means latest
+  bool use_snapshot = 5;
+}
+
+// Get snapshot request
+message GetSnapshotRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  bytes aggregate_id = 2;        // UUID v7: Aggregate ID (16 bytes)
+  string aggregate_type = 3;
+}
+
+// Create snapshot request
+message CreateSnapshotRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  bytes aggregate_id = 2;        // UUID v7: Aggregate ID (16 bytes)
+  string aggregate_type = 3;
+  bytes state_data = 4;
+  int64 version = 5;
+  optional string source_service = 6;
+}
+
+// Subscribe to events request
+message SubscribeToEventsRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  repeated string aggregate_types = 2;
+  repeated string event_types = 3;
+  int64 from_global_position = 4;
+  optional string consumer_group = 5;
+  bytes consumer_id = 6;         // UUID v7: Consumer ID (16 bytes)
+}
+
+// ============================================================================
+// RESPONSE MESSAGES
+// ============================================================================
+
+// Store event response
+message StoreEventResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    StoreEventData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Store event data
+message StoreEventData {
+  bytes event_id = 1;            // UUID v7: Event ID (16 bytes)
+  int64 sequence_number = 2;
+  int64 global_position = 3;
+  google.protobuf.Timestamp stored_at = 4;
+}
+
+// Store batch events response
+message StoreBatchEventsResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    StoreBatchEventsData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Store batch events data
+message StoreBatchEventsData {
+  repeated bytes event_ids = 1;  // UUID v7: Event IDs (16 bytes each)
+  int64 first_sequence_number = 2;
+  int64 last_sequence_number = 3;
+  google.protobuf.Timestamp stored_at = 4;
+}
+
+// Get events response
+message GetEventsResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    GetEventsData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Get events data
+message GetEventsData {
+  repeated StoredEvent events = 1;
+  int32 total_count = 2;
+  string next_page_token = 3;    // Empty if last page
+}
+
+// Reconstruct state response
+message ReconstructStateResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    ReconstructStateData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Reconstruct state data
+message ReconstructStateData {
+  bytes aggregate_id = 1;        // UUID v7: Aggregate ID (16 bytes)
+  string aggregate_type = 2;
+  bytes state_data = 3;
+  int64 current_version = 4;
+  int32 events_applied = 5;
+  google.protobuf.Timestamp last_event_at = 6;
+  bool from_snapshot = 7;
+}
+
+// Get snapshot response
+message GetSnapshotResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    GetSnapshotData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Get snapshot data
+message GetSnapshotData {
+  bool found = 1;
+  AggregateSnapshot snapshot = 2;
+}
+
+// Create snapshot response
+message CreateSnapshotResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    CreateSnapshotData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Create snapshot data
+message CreateSnapshotData {
+  bytes snapshot_id = 1;         // UUID v7: Snapshot ID (16 bytes)
+  google.protobuf.Timestamp created_at = 2;
+}
+
+// ============================================================================
+// DATA MESSAGES
+// ============================================================================
+
+// Stored event
+message StoredEvent {
+  bytes event_id = 1;            // UUID v7: Event ID (16 bytes)
+  bytes aggregate_id = 2;        // UUID v7: Aggregate ID (16 bytes)
+  string aggregate_type = 3;
+  string event_type = 4;
+  bytes event_data = 5;
+  map<string, string> metadata = 6;
+  int64 sequence_number = 7;
+  int64 global_position = 8;
+  bytes correlation_id = 9;      // UUID v7: Correlation ID (16 bytes)
+  optional bytes causation_id = 10;       // UUID v7: Causation ID (16 bytes)
+  optional string source_service = 11;
+  google.protobuf.Timestamp created_at = 12;
+}
+
+// Aggregate snapshot
+message AggregateSnapshot {
+  bytes snapshot_id = 1;         // UUID v7: Snapshot ID (16 bytes)
+  bytes aggregate_id = 2;        // UUID v7: Aggregate ID (16 bytes)
+  string aggregate_type = 3;
+  bytes state_data = 4;
+  int64 version = 5;
+  google.protobuf.Timestamp created_at = 6;
+  optional string source_service = 7;
+}
+
+// Event notification (streaming response)
+message EventNotification {
+  StoredEvent event = 1;
+  int64 global_position = 2;
+  google.protobuf.Timestamp received_at = 3;
+}
+
+// ============================================================================
+// STORAGE MESSAGES (for ScyllaDB serialization)
+// ============================================================================
+
+// Storage message for ScyllaDB serialization of events
+message StoredEventStorage {
+  bytes event_id = 1;            // UUID v7: Event ID (16 bytes)
+  bytes aggregate_id = 2;        // UUID v7: Aggregate ID (16 bytes)
+  string aggregate_type = 3;
+  string event_type = 4;
+  bytes event_data = 5;
+  bytes metadata_blob = 6;       // Serialized map<string, string>
+  int64 sequence_number = 7;
+  int64 global_position = 8;
+  bytes correlation_id = 9;      // UUID v7: Correlation ID (16 bytes)
+  optional bytes causation_id = 10;       // UUID v7: Causation ID (16 bytes)
+  optional string source_service = 11;
+  google.protobuf.Timestamp created_at = 12;
+}
+
+// Storage message for ScyllaDB serialization of snapshots
+message AggregateSnapshotStorage {
+  bytes snapshot_id = 1;         // UUID v7: Snapshot ID (16 bytes)
+  bytes aggregate_id = 2;        // UUID v7: Aggregate ID (16 bytes)
+  string aggregate_type = 3;
+  bytes state_data = 4;
+  int64 version = 5;
+  google.protobuf.Timestamp created_at = 6;
+  optional string source_service = 7;
+}

@@ -1,0 +1,255 @@
+/*
+ * USC Platform - Service-22 Kafka Messaging
+ * File: schema_registry.proto
+ * Purpose: Event schema management, validation, and evolution
+ * Package: usc.kafka.v1
+ * Last Updated: 2025-12-31
+ */
+
+syntax = "proto3";
+
+package usc.kafka.v1;
+
+import "common.proto";
+import "google/protobuf/timestamp.proto";
+
+// ============================================================================
+// Schema Registry Service
+// ============================================================================
+
+// schema registry service provides event schema management and evolution
+//
+// Features:
+// - schema registration
+// - schema retrieval
+// - schema listing
+// - schema deletion
+// - schema compatibility validation
+service SchemaRegistryService {
+  // register event schemas
+  rpc RegisterSchema(RegisterSchemaRequest) returns (RegisterSchemaResponse);
+  
+  // retrieve event schemas
+  rpc GetSchema(GetSchemaRequest) returns (GetSchemaResponse);
+  
+  // list available schemas
+  rpc ListSchemas(ListSchemasRequest) returns (ListSchemasResponse);
+  
+  // remove schemas
+  rpc DeleteSchema(DeleteSchemaRequest) returns (DeleteSchemaResponse);
+  
+  // validate schema compatibility
+  rpc CheckSchemaCompatibility(CheckSchemaCompatibilityRequest) returns (CheckSchemaCompatibilityResponse);
+}
+
+// ============================================================================
+// Schema Enums
+// ============================================================================
+
+// Schema type
+enum SchemaType {
+  SCHEMA_TYPE_UNSPECIFIED = 0;
+  SCHEMA_TYPE_AVRO = 1;
+  SCHEMA_TYPE_JSON = 2;
+  SCHEMA_TYPE_PROTOBUF = 3;
+}
+
+// Schema status
+enum SchemaStatus {
+  SCHEMA_STATUS_UNSPECIFIED = 0;
+  SCHEMA_STATUS_ACTIVE = 1;
+  SCHEMA_STATUS_DEPRECATED = 2;
+  SCHEMA_STATUS_DELETED = 3;
+}
+
+// Compatibility level
+enum CompatibilityLevel {
+  COMPATIBILITY_LEVEL_UNSPECIFIED = 0;
+  COMPATIBILITY_LEVEL_NONE = 1;
+  COMPATIBILITY_LEVEL_BACKWARD = 2;
+  COMPATIBILITY_LEVEL_FORWARD = 3;
+  COMPATIBILITY_LEVEL_FULL = 4;
+}
+
+// ============================================================================
+// REQUEST MESSAGES
+// ============================================================================
+
+// Register schema request
+message RegisterSchemaRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string subject = 2;
+  string schema = 3;
+  SchemaType schema_type = 4;
+  repeated string references = 5;
+  string description = 6;
+  string owner_service = 7;
+  map<string, string> metadata = 8;
+  CompatibilityLevel compatibility_level = 9;
+  bytes schema_uuid = 10;        // UUID v7: Schema UUID (16 bytes)
+  bytes user_id = 11;            // UUID v7: User ID (16 bytes)
+}
+
+// Get schema request
+message GetSchemaRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string subject = 2;
+  int32 version = 3;
+  int32 schema_id = 4;
+  bool include_metadata = 5;
+}
+
+// List schemas request
+message ListSchemasRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string pattern = 2;
+  string owner_service = 3;
+  SchemaType schema_type = 4;
+  bool include_deleted = 5;
+}
+
+// Delete schema request
+message DeleteSchemaRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string subject = 2;
+  int32 version = 3;
+  bool permanent = 4;
+  string reason = 5;
+  bytes user_id = 6;             // UUID v7: User ID (16 bytes)
+}
+
+// Check schema compatibility request
+message CheckSchemaCompatibilityRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string subject = 2;
+  string schema = 3;
+  SchemaType schema_type = 4;
+  repeated string references = 5;
+  CompatibilityLevel compatibility_level = 6;
+}
+
+// ============================================================================
+// RESPONSE MESSAGES
+// ============================================================================
+
+// Register schema response
+message RegisterSchemaResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    RegisterSchemaData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Register schema data
+message RegisterSchemaData {
+  int32 schema_id = 1;
+  int32 version = 2;
+  bytes schema_uuid = 3;         // UUID v7: Schema UUID (16 bytes)
+  google.protobuf.Timestamp registered_at = 4;
+  SchemaInfo schema_info = 5;
+}
+
+// Get schema response
+message GetSchemaResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    GetSchemaData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Get schema data
+message GetSchemaData {
+  SchemaInfo schema_info = 1;
+  string schema = 2;
+  int32 version = 3;
+  int32 schema_id = 4;
+  SchemaType schema_type = 5;
+  repeated string references = 6;
+  map<string, string> metadata = 7;
+  google.protobuf.Timestamp created_at = 8;
+  bytes schema_uuid = 9;         // UUID v7: Schema UUID (16 bytes)
+}
+
+// List schemas response
+message ListSchemasResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    ListSchemasData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// List schemas data
+message ListSchemasData {
+  repeated SchemaInfo schemas = 1;
+  int32 total_count = 2;
+}
+
+// Delete schema response
+message DeleteSchemaResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    DeleteSchemaData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Delete schema data
+message DeleteSchemaData {
+  bool success = 1;
+  google.protobuf.Timestamp deleted_at = 2;
+}
+
+// Check schema compatibility response
+message CheckSchemaCompatibilityResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    CheckSchemaCompatibilityData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Check schema compatibility data
+message CheckSchemaCompatibilityData {
+  bool compatible = 1;
+  repeated string errors = 2;
+  CompatibilityLevel compatibility_level = 3;
+}
+
+// ============================================================================
+// DATA MESSAGES
+// ============================================================================
+
+// Schema information
+message SchemaInfo {
+  int32 schema_id = 1;
+  string subject = 2;
+  int32 version = 3;
+  string schema = 4;
+  SchemaType schema_type = 5;
+  repeated string references = 6;
+  string description = 7;
+  string owner_service = 8;
+  map<string, string> metadata = 9;
+  CompatibilityLevel compatibility_level = 10;
+  SchemaStatus status = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+  bytes schema_uuid = 14;        // UUID v7: Schema UUID (16 bytes)
+}
+
+// ============================================================================
+// STORAGE MESSAGES (for ScyllaDB serialization)
+// ============================================================================
+
+// Schema references (for schema_registry.refs field)
+message SchemaReferences {
+  repeated string references = 1;
+}
+
+// Schema metadata (for schema_registry.metadata field)
+message SchemaMetadata {
+  map<string, string> metadata = 1;
+}

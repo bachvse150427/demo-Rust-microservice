@@ -1,0 +1,12 @@
+version: 0.8
+
+# Node configuration for usc Quickwit instance
+node_id: usc-quickwit-node
+listen_address: 0.0.0.0
+gossip_listen_port: 7281
+
+# Storage configuration mapped to /var/quickwit volume
+data_dir: /var/quickwit/data
+metastore_uri: file:///var/quickwit/metastore
+default_index_root_uri: file:///var/quickwit/indexes
+

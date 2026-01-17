@@ -1,0 +1,241 @@
+/*
+ * USC Platform - Service-22 Kafka Messaging
+ * File: topic_management.proto
+ * Purpose: Kafka topic administration, configuration, and management
+ * Package: usc.kafka.v1
+ * Last Updated: 2025-12-31
+ */
+
+syntax = "proto3";
+
+package usc.kafka.v1;
+
+import "common.proto";
+import "monitoring.proto";
+import "google/protobuf/timestamp.proto";
+
+// ============================================================================
+// Topic Management Service
+// ============================================================================
+
+// topic management service provides kafka topic administration and configuration
+//
+// Features:
+// - topic creation
+// - topic deletion
+// - topic listing
+// - topic information retrieval
+// - topic configuration updates
+service TopicManagementService {
+  // create kafka topics
+  rpc CreateTopic(CreateTopicRequest) returns (CreateTopicResponse);
+  
+  // remove kafka topics
+  rpc DeleteTopic(DeleteTopicRequest) returns (DeleteTopicResponse);
+  
+  // list available topics
+  rpc ListTopics(ListTopicsRequest) returns (ListTopicsResponse);
+  
+  // topic configuration details
+  rpc GetTopicInfo(GetTopicInfoRequest) returns (GetTopicInfoResponse);
+  
+  // update topic settings
+  rpc UpdateTopicConfig(UpdateTopicConfigRequest) returns (UpdateTopicConfigResponse);
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+// Topic status
+enum TopicStatusType {
+  TOPIC_STATUS_TYPE_UNSPECIFIED = 0;
+  TOPIC_STATUS_TYPE_ACTIVE = 1;
+  TOPIC_STATUS_TYPE_INACTIVE = 2;
+  TOPIC_STATUS_TYPE_DELETING = 3;
+}
+
+// Cleanup policy
+enum CleanupPolicy {
+  CLEANUP_POLICY_UNSPECIFIED = 0;
+  CLEANUP_POLICY_DELETE = 1;
+  CLEANUP_POLICY_COMPACT = 2;
+  CLEANUP_POLICY_COMPACT_DELETE = 3;
+}
+
+// ============================================================================
+// REQUEST MESSAGES
+// ============================================================================
+
+// Create topic request
+message CreateTopicRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string topic_name = 2;
+  int32 partitions = 3;
+  int32 replication_factor = 4;
+  map<string, string> configs = 5;
+  optional string description = 6;
+  optional string owner_service = 7;
+  bool enable_compression = 8;
+  int64 retention_ms = 9;
+  CleanupPolicy cleanup_policy = 10;
+  bytes topic_id = 11;           // UUID v7: Topic ID (16 bytes)
+  bytes user_id = 12;            // UUID v7: User ID (16 bytes)
+}
+
+// Delete topic request
+message DeleteTopicRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string topic_name = 2;
+  bool force = 3;
+  optional string reason = 4;
+  bytes user_id = 5;             // UUID v7: User ID (16 bytes)
+}
+
+// List topics request
+message ListTopicsRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  optional string pattern = 2;
+  bool include_internal = 3;
+  optional string owner_service = 4;
+  int32 page_size = 5;           // Items per page (default: 50, max: 1000)
+  string page_token = 6;         // Token from previous response
+}
+
+// Get topic info request
+message GetTopicInfoRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string topic_name = 2;
+  bool include_configs = 3;
+  bool include_metrics = 4;
+}
+
+// Update topic config request
+message UpdateTopicConfigRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string topic_name = 2;
+  map<string, string> configs = 3;
+  optional string reason = 4;
+  bytes user_id = 5;             // UUID v7: User ID (16 bytes)
+}
+
+// ============================================================================
+// RESPONSE MESSAGES
+// ============================================================================
+
+// Create topic response
+message CreateTopicResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    CreateTopicData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Create topic data
+message CreateTopicData {
+  string topic_name = 1;
+  bytes topic_id = 2;            // UUID v7: Topic ID (16 bytes)
+  google.protobuf.Timestamp created_at = 3;
+  TopicInfo topic_info = 4;
+}
+
+// Delete topic response
+message DeleteTopicResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    DeleteTopicData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Delete topic data
+message DeleteTopicData {
+  bool success = 1;
+  google.protobuf.Timestamp deleted_at = 2;
+}
+
+// List topics response
+message ListTopicsResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    ListTopicsData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// List topics data
+message ListTopicsData {
+  repeated TopicInfo topics = 1;
+  int32 total_count = 2;
+  string next_page_token = 3;    // Empty if last page
+}
+
+// Get topic info response
+message GetTopicInfoResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    GetTopicInfoData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Get topic info data
+message GetTopicInfoData {
+  TopicInfo topic_info = 1;
+  TopicMetrics metrics = 2;
+  repeated TopicPartition partitions = 3;
+}
+
+// Update topic config response
+message UpdateTopicConfigResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    UpdateTopicConfigData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Update topic config data
+message UpdateTopicConfigData {
+  bool success = 1;
+  google.protobuf.Timestamp updated_at = 2;
+}
+
+// ============================================================================
+// DATA MESSAGES
+// ============================================================================
+
+// Topic information
+message TopicInfo {
+  bytes topic_id = 1;            // UUID v7: Topic ID (16 bytes)
+  string topic_name = 2;
+  int32 partitions = 3;
+  int32 replication_factor = 4;
+  map<string, string> configs = 5;
+  optional string description = 6;
+  optional string owner_service = 7;
+  TopicStatusType status = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+// Topic partition information
+message TopicPartition {
+  int32 partition_id = 1;
+  int64 offset = 2;
+  int64 high_watermark = 3;
+  int64 low_watermark = 4;
+  string leader = 5;
+  repeated string replicas = 6;
+  repeated string in_sync_replicas = 7;
+}
+
+// ============================================================================
+// STORAGE MESSAGES (for ScyllaDB serialization)
+// ============================================================================
+
+// Topic configs (for topic_metadata.configs field)
+message TopicConfigs {
+  map<string, string> configs = 1;
+}

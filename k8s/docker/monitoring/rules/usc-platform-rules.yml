@@ -1,0 +1,129 @@
+# USC Platform Prometheus Recording Rules
+groups:
+  # ============================================
+  # Service Performance Rules
+  # ============================================
+  - name: usc_service_performance
+    interval: 30s
+    rules:
+      # Request rate per service
+      - record: usc:service:request_rate_5m
+        expr: sum(rate(grpc_server_handled_total[5m])) by (grpc_service)
+      
+      # Error rate per service
+      - record: usc:service:error_rate_5m
+        expr: |
+          sum(rate(grpc_server_handled_total{grpc_code!="OK"}[5m])) by (grpc_service)
+          / sum(rate(grpc_server_handled_total[5m])) by (grpc_service)
+      
+      # P95 latency per service
+      - record: usc:service:latency_p95_5m
+        expr: histogram_quantile(0.95, sum(rate(grpc_server_handling_seconds_bucket[5m])) by (le, grpc_service))
+      
+      # P99 latency per service
+      - record: usc:service:latency_p99_5m
+        expr: histogram_quantile(0.99, sum(rate(grpc_server_handling_seconds_bucket[5m])) by (le, grpc_service))
+
+  # ============================================
+  # Gateway Specific Rules
+  # ============================================
+  - name: usc_gateway_rules
+    interval: 30s
+    rules:
+      # WebSocket connections
+      - record: usc:gateway:websocket_connections
+        expr: sum(websocket_active_connections)
+      
+      # Circuit breaker state
+      - record: usc:gateway:circuit_breaker_open
+        expr: sum(circuit_breaker_state{state="open"}) by (service)
+
+  # ============================================
+  # Auth Service Rules
+  # ============================================
+  - name: usc_auth_rules
+    interval: 30s
+    rules:
+      # Login success rate
+      - record: usc:auth:login_success_rate_5m
+        expr: |
+          sum(rate(auth_login_total{status="success"}[5m]))
+          / sum(rate(auth_login_total[5m]))
+      
+      # Token validation rate
+      - record: usc:auth:token_validation_rate_5m
+        expr: sum(rate(auth_token_validation_total[5m]))
+      
+      # MFA usage rate
+      - record: usc:auth:mfa_usage_rate_5m
+        expr: sum(rate(auth_mfa_verification_total[5m]))
+
+  # ============================================
+  # Cache Performance Rules
+  # ============================================
+  - name: usc_cache_rules
+    interval: 30s
+    rules:
+      # Cache hit rate
+      - record: usc:cache:hit_rate_5m
+        expr: |
+          sum(rate(cache_hits_total[5m]))
+          / (sum(rate(cache_hits_total[5m])) + sum(rate(cache_misses_total[5m])))
+      
+      # Cache operations per second
+      - record: usc:cache:ops_per_second_5m
+        expr: sum(rate(cache_operations_total[5m])) by (operation)
+
+  # ============================================
+  # Kafka Messaging Rules
+  # ============================================
+  - name: usc_kafka_rules
+    interval: 30s
+    rules:
+      # Message throughput
+      - record: usc:kafka:messages_per_second_5m
+        expr: sum(rate(kafka_messages_produced_total[5m]))
+      
+      # Consumer lag
+      - record: usc:kafka:consumer_lag
+        expr: sum(kafka_consumer_lag) by (topic, consumer_group)
+      
+      # Producer errors
+      - record: usc:kafka:producer_error_rate_5m
+        expr: sum(rate(kafka_producer_errors_total[5m]))
+
+  # ============================================
+  # Security Rules
+  # ============================================
+  - name: usc_security_rules
+    interval: 30s
+    rules:
+      # Rate limit hits
+      - record: usc:security:rate_limit_hits_5m
+        expr: sum(rate(rate_limit_exceeded_total[5m])) by (endpoint)
+      
+      # Blocked IPs
+      - record: usc:security:blocked_ips
+        expr: sum(ddos_blocked_ips_total)
+      
+      # Threat detections
+      - record: usc:security:threats_detected_5m
+        expr: sum(rate(threats_detected_total[5m])) by (threat_type)
+
+  # ============================================
+  # Infrastructure Rules
+  # ============================================
+  - name: usc_infrastructure_rules
+    interval: 30s
+    rules:
+      # ScyllaDB query latency
+      - record: usc:scylladb:query_latency_p95_5m
+        expr: histogram_quantile(0.95, sum(rate(scylladb_query_duration_seconds_bucket[5m])) by (le))
+      
+      # Redis operations
+      - record: usc:redis:ops_per_second_5m
+        expr: sum(rate(redis_commands_total[5m]))
+      
+      # Redis memory usage
+      - record: usc:redis:memory_usage_bytes
+        expr: redis_memory_used_bytes

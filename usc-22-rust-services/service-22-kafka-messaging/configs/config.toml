@@ -1,0 +1,102 @@
+[server.grpc]
+port = "8022"
+
+
+[database]
+nodes = ["scylladb-node1:9042", "scylladb-node2:9042", "scylladb-node3:9042"]
+keyspace = "kafka_db"
+replication_factor = 3
+consistency_level = "QUORUM"
+enabled = true
+
+[redis]
+host = "redis-master-1"
+port = 6379
+password = "${REDIS_PASSWORD:-}"
+db = 0
+max_retries = 3
+pool_size = 10
+enabled = true
+
+[clickhouse]
+host = "clickhouse"
+port = 9000
+user = "default"
+password = "${CLICKHOUSE_PASSWORD:-password}"  # Environment variable với fallback cho development
+dbname = "kafka_db"
+enabled = false
+
+[influxdb]
+host = "influxdb"
+port = 8086
+token = "${INFLUXDB_TOKEN:-}"
+org = "usc"
+bucket = "kafka_db"
+enabled = false
+
+[quickwit]
+host = "quickwit"
+port = 7280
+username = ""
+password = ""
+index_prefix = "kafka_db"
+enabled = false
+
+[kafka]
+brokers = ["kafka-broker-1:9092", "kafka-broker-2:9092", "kafka-broker-3:9092"]
+group_id = "service-22"
+topics = ["platform-events,service-22-events,dlq-events"]
+
+[log]
+level = "info"
+format = "json"
+output = "stdout"
+
+[service]
+name = "service-22-kafka-messaging"
+version = "1.0.0"
+environment = "development"
+
+[metrics]
+enabled = true
+port = 9022
+path = "/metrics"
+
+[auth]
+token_secret = "${TOKEN_SECRET:-your-super-secret-token-key-change-in-production-usc-platform-2024-kafka-service-secret-key-minimum-32-characters}"
+token_expiry = "24h"
+refresh_expiry = "168h"
+issuer = "usc-platform"
+
+[messaging]
+kraft_enabled = true
+schema_registry = true
+dlq_enabled = true
+event_sourcing = true
+
+[cache]
+enabled = true
+ttl = 3600
+max_size = 1000
+
+[middleware]
+timeout_seconds = 30
+rate_limit_per_sec = 10000
+enable_recovery = true
+enable_logging = true
+enable_metrics = true
+enable_auth = true
+enable_rate_limit = true
+
+[security]
+enabled = true
+
+[security.threat_detection]
+enabled = true
+
+[security.ip_reputation]
+enabled = true
+
+[security.behavior_validation]
+enabled = true
+

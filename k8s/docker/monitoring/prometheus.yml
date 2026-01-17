@@ -1,0 +1,73 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'usc-platform'
+    environment: 'development'
+
+# Recording and Alerting Rules
+rule_files:
+  - /etc/prometheus/rules/*.yml
+  - /etc/prometheus/alerts/*.yml
+  - /etc/prometheus/alerts/service-01-gateway-alerts.yml
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9091']
+
+  # USC Rust Services (Ports 9001-9023)
+  - job_name: 'usc-rust-services'
+    static_configs:
+      - targets:
+        - 'service-01-gateway:9001'
+        - 'service-02-auth:9002'
+        - 'service-03-user:9003'
+        - 'service-04-usc-blockchain-core:9004'
+        - 'service-05-usc-wallet:9005'
+        - 'service-06-security:9006'
+        - 'service-07-caching:9007'
+        - 'service-08-monitoring:9008'
+        - 'service-09-social:9009'
+        - 'service-10-usc-bilateral-rewards:9010'
+        - 'service-11-content-management:9011'
+        - 'service-12-video:9012'
+        - 'service-13-ai:9013'
+        - 'service-14-commerce:9014'
+        - 'service-15-notification:9015'
+        - 'service-16-search:9016'
+        - 'service-17-analytics:9017'
+        - 'service-18-moderation:9018'
+        - 'service-19-recommendation:9019'
+        - 'service-20-advertising:9020'
+        - 'service-21-admin:9021'
+        - 'service-22-kafka-messaging:9022'
+        - 'service-23-jobs-grab:9023'
+
+  # Infrastructure Services
+  - job_name: 'scylladb'
+    static_configs:
+      - targets: ['scylladb:10000']  # ScyllaDB REST API port
+
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis:6379']
+
+  - job_name: 'clickhouse'
+    static_configs:
+      - targets: ['clickhouse:8123']
+
+  - job_name: 'influxdb'
+    static_configs:
+      - targets: ['influxdb:8086']
+
+  - job_name: 'kafka'
+    static_configs:
+      - targets: ['kafka:9092']

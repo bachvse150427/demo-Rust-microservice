@@ -1,0 +1,286 @@
+/*
+ * USC Platform - Service-22 Kafka Messaging
+ * File: consumer_group_management.proto
+ * Purpose: Consumer group coordination, management, and monitoring
+ * Package: usc.kafka.v1
+ * Last Updated: 2025-12-31
+ */
+
+syntax = "proto3";
+
+package usc.kafka.v1;
+
+import "common.proto";
+import "google/protobuf/timestamp.proto";
+
+// ============================================================================
+// Consumer Group Management Service
+// ============================================================================
+
+// consumer group management service provides consumer group coordination and management
+//
+// Features:
+// - consumer group creation
+// - consumer group deletion
+// - consumer group listing
+// - consumer group monitoring
+service ConsumerGroupManagementService {
+  // create consumer groups
+  rpc CreateConsumerGroup(CreateConsumerGroupRequest) returns (CreateConsumerGroupResponse);
+  
+  // remove consumer groups
+  rpc DeleteConsumerGroup(DeleteConsumerGroupRequest) returns (DeleteConsumerGroupResponse);
+  
+  // list active consumer groups
+  rpc ListConsumerGroups(ListConsumerGroupsRequest) returns (ListConsumerGroupsResponse);
+  
+  // Consumer group status and metrics
+  rpc GetConsumerGroupInfo(GetConsumerGroupInfoRequest) returns (GetConsumerGroupInfoResponse);
+  
+  // Reset consumer group position
+  rpc ResetConsumerGroupOffset(ResetConsumerGroupOffsetRequest) returns (ResetConsumerGroupOffsetResponse);
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+// Consumer group state
+enum ConsumerGroupState {
+  CONSUMER_GROUP_STATE_UNSPECIFIED = 0;
+  CONSUMER_GROUP_STATE_EMPTY = 1;
+  CONSUMER_GROUP_STATE_PREPARING_REBALANCE = 2;
+  CONSUMER_GROUP_STATE_COMPLETING_REBALANCE = 3;
+  CONSUMER_GROUP_STATE_STABLE = 4;
+  CONSUMER_GROUP_STATE_DEAD = 5;
+}
+
+// Member status
+enum MemberStatus {
+  MEMBER_STATUS_UNSPECIFIED = 0;
+  MEMBER_STATUS_ACTIVE = 1;
+  MEMBER_STATUS_INACTIVE = 2;
+  MEMBER_STATUS_REBALANCING = 3;
+}
+
+// Offset reset strategy
+enum OffsetResetStrategy {
+  OFFSET_RESET_STRATEGY_UNSPECIFIED = 0;
+  OFFSET_RESET_STRATEGY_EARLIEST = 1;
+  OFFSET_RESET_STRATEGY_LATEST = 2;
+  OFFSET_RESET_STRATEGY_TIMESTAMP = 3;
+}
+
+// ============================================================================
+// REQUEST MESSAGES
+// ============================================================================
+
+// Create consumer group request
+message CreateConsumerGroupRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  bytes group_id = 2;            // UUID v7: Consumer group ID (16 bytes)
+  optional string description = 3;
+  optional string owner_service = 4;
+  repeated string topics = 5;
+  map<string, string> configs = 6;
+  optional string coordinator = 7;
+  int32 max_members = 8;
+  string protocol_type = 9;
+  bytes user_id = 10;            // UUID v7: User ID (16 bytes)
+}
+
+// Delete consumer group request
+message DeleteConsumerGroupRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  bytes group_id = 2;            // UUID v7: Consumer group ID (16 bytes)
+  bool force = 3;
+  optional string reason = 4;
+  bytes user_id = 5;             // UUID v7: User ID (16 bytes)
+}
+
+// List consumer groups request
+message ListConsumerGroupsRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  optional string pattern = 2;
+  optional string owner_service = 3;
+  bool include_internal = 4;
+  int32 page_size = 5;           // Items per page (default: 50, max: 1000)
+  string page_token = 6;         // Token from previous response
+}
+
+// Get consumer group info request
+message GetConsumerGroupInfoRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  bytes group_id = 2;            // UUID v7: Consumer group ID (16 bytes)
+  bool include_members = 3;
+  bool include_offsets = 4;
+  bool include_metrics = 5;
+}
+
+// Reset consumer group offset request
+message ResetConsumerGroupOffsetRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  bytes group_id = 2;            // UUID v7: Consumer group ID (16 bytes)
+  string topic = 3;
+  int32 partition = 4;
+  int64 offset = 5;
+  OffsetResetStrategy strategy = 6;
+  optional google.protobuf.Timestamp timestamp = 7;
+  optional string reason = 8;
+  bytes user_id = 9;             // UUID v7: User ID (16 bytes)
+}
+
+// ============================================================================
+// RESPONSE MESSAGES
+// ============================================================================
+
+// Create consumer group response
+message CreateConsumerGroupResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    CreateConsumerGroupData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Create consumer group data
+message CreateConsumerGroupData {
+  bytes group_id = 1;            // UUID v7: Consumer group ID (16 bytes)
+  ConsumerGroupInfo group_info = 2;
+  google.protobuf.Timestamp created_at = 3;
+}
+
+// Delete consumer group response
+message DeleteConsumerGroupResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    DeleteConsumerGroupData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Delete consumer group data
+message DeleteConsumerGroupData {
+  bool success = 1;
+  google.protobuf.Timestamp deleted_at = 2;
+}
+
+// List consumer groups response
+message ListConsumerGroupsResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    ListConsumerGroupsData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// List consumer groups data
+message ListConsumerGroupsData {
+  repeated ConsumerGroupInfo groups = 1;
+  int32 total_count = 2;
+  string next_page_token = 3;    // Empty if last page
+}
+
+// Get consumer group info response
+message GetConsumerGroupInfoResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    GetConsumerGroupInfoData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Get consumer group info data
+message GetConsumerGroupInfoData {
+  ConsumerGroupInfo group_info = 1;
+  repeated ConsumerGroupMemberInfo members = 2;
+  repeated ConsumerGroupOffset offsets = 3;
+  ConsumerGroupMetrics metrics = 4;
+}
+
+// Reset consumer group offset response
+message ResetConsumerGroupOffsetResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    ResetConsumerGroupOffsetData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Reset consumer group offset data
+message ResetConsumerGroupOffsetData {
+  bool success = 1;
+  int64 new_offset = 2;
+  google.protobuf.Timestamp reset_at = 3;
+}
+
+// ============================================================================
+// DATA MESSAGES
+// ============================================================================
+
+// Consumer group information
+message ConsumerGroupInfo {
+  bytes group_id = 1;            // UUID v7: Consumer group ID (16 bytes)
+  ConsumerGroupState state = 2;
+  string protocol_type = 3;
+  string protocol = 4;
+  repeated bytes members = 5;    // UUID v7: Member IDs (16 bytes each)
+  optional string coordinator = 6;
+  optional string description = 7;
+  optional string owner_service = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+// Consumer group member information
+message ConsumerGroupMemberInfo {
+  bytes member_id = 1;           // UUID v7: Member ID (16 bytes)
+  bytes client_id = 2;           // UUID v7: Client ID (16 bytes)
+  string host = 3;
+  repeated string topic_partitions = 4;
+  google.protobuf.Timestamp last_heartbeat = 5;
+  MemberStatus status = 6;
+}
+
+// Consumer group offset
+message ConsumerGroupOffset {
+  string topic = 1;
+  int32 partition = 2;
+  int64 offset = 3;
+  int64 lag = 4;
+  string metadata = 5;
+  google.protobuf.Timestamp committed_at = 6;
+}
+
+// Consumer group metrics
+message ConsumerGroupMetrics {
+  int32 member_count = 1;
+  int32 partition_count = 2;
+  int64 total_lag = 3;
+  double messages_per_second = 4;
+  double bytes_per_second = 5;
+  google.protobuf.Timestamp last_activity = 6;
+}
+
+// ============================================================================
+// STORAGE MESSAGES (for ScyllaDB serialization)
+// ============================================================================
+
+// Consumer group members (for consumer_groups.members field)
+message ConsumerGroupMembers {
+  repeated ConsumerGroupMember members = 1;
+}
+
+// Consumer group member details (storage version)
+message ConsumerGroupMember {
+  bytes member_id = 1;           // UUID v7: Member ID (16 bytes)
+  bytes client_id = 2;           // UUID v7: Client ID (16 bytes)
+  string client_host = 3;
+  repeated MemberAssignment assignments = 4;
+}
+
+// Member partition assignment
+message MemberAssignment {
+  string topic = 1;
+  repeated int32 partitions = 2;
+}

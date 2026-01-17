@@ -1,0 +1,132 @@
+[workspace]
+resolver = "2"
+
+members = [
+    "shared",
+
+    "usc-22-rust-services/service-07-caching",
+    "usc-22-rust-services/service-22-kafka-messaging",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["USC Platform Team"]
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+# Shared library
+usc-platform-shared = { path = "shared" }
+
+# Async Runtime
+tokio = { version = "1.48", features = ["full"] }
+
+# gRPC & Protocol Buffers
+tonic = "0.12"
+prost = "0.13"
+prost-types = "0.13"
+tonic-build = "0.12"
+prost-build = "0.13"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Error Handling
+thiserror = "2.0"
+anyhow = "1.0"
+
+# Logging & Observability
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+opentelemetry-otlp = { version = "0.31", features = ["trace", "grpc-tonic"] }
+opentelemetry_sdk = { version = "0.31", features = ["rt-tokio-current-thread"] }
+
+# HTTP & Middleware
+tower = "0.4"
+tower-http = { version = "0.5", features = ["cors", "trace"] }
+
+# Async & Streaming
+async-trait = "0.1"
+tokio-stream = "0.1"
+
+# Database (common across most services)
+redis = { version = "1.0.2", features = ["tokio-comp", "cluster", "cluster-async"] }
+clickhouse = { version = "0.13", features = ["lz4"] }
+scylla = "1.4"
+qdrant-client = "1.7"
+
+# UUID & Time
+uuid = { version = "1.10", features = ["v7", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+
+# Decimal (for financial calculations)
+rust_decimal = { version = "1.36", features = ["serde"] }
+
+# Utilities
+base64 = "0.21"
+hex = "0.4"
+url = "2.5"
+hmac = "0.12"
+sha2 = "0.10"
+urlencoding = "2.1"
+fastrand = "2.0"
+regex = "1.10"
+
+# Configuration
+config = "0.14"
+dotenv = "0.15"
+toml = "0.8"
+
+# Security (common)
+jsonwebtoken = { version = "10.2", features = ["rust_crypto"] }
+argon2 = "0.5"
+oauth2 = "4.4"
+aes-gcm = "0.10"
+rsa = "0.9"
+ed25519-dalek = "2.1"
+
+# Kafka (common for event-driven services)
+rdkafka = { version = "0.38", features = ["cmake-build", "ssl-vendored"] }
+
+# Monitoring (common)
+prometheus = "0.14"
+opentelemetry = "0.31"
+influxdb = "0.0.1"
+
+# HTTP Client (for external APIs: Stripe, PayPal, etc.)
+reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
+
+# Notifications (for Notification service)
+lettre = { version = "0.11", default-features = false, features = ["tokio1", "tokio1-native-tls", "smtp-transport", "builder"] }
+
+# Compression
+flate2 = "1.0"
+
+# Rate Limiting
+governor = "0.6"
+
+# ============================================================================
+# COSMOS SDK (for blockchain services)
+# ============================================================================
+# Cosmos SDK Proto definitions (gRPC client)
+cosmos-sdk-proto = { version = "0.24", features = ["cosmwasm", "grpc"] }
+
+# CosmWasm standard types (for contract messages)
+cosmwasm-std = "3.0"
+
+# Bech32 for Cosmos addresses
+bech32 = "0.11"
+
+# Service-specific (used by multiple services)
+lazy_static = "1.5"
+
+# Dev dependencies
+tokio-test = "0.4"
+mockall = "0.12"
+
+# Property-based testing
+quickcheck = "1.0"
+quickcheck_macros = "1.0"
+glob = "0.3"
+

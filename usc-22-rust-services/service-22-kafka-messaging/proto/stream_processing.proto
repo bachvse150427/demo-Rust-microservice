@@ -1,0 +1,255 @@
+/*
+ * USC Platform - Service-22 Kafka Messaging
+ * File: stream_processing.proto
+ * Purpose: Real-time stream processing job management and monitoring
+ * Package: usc.kafka.v1
+ * Last Updated: 2025-12-31
+ */
+
+syntax = "proto3";
+
+package usc.kafka.v1;
+
+import "common.proto";
+import "google/protobuf/timestamp.proto";
+
+// ============================================================================
+// Stream Processing Service
+// ============================================================================
+
+// stream processing service provides real-time stream processing management
+//
+// Features:
+// - stream processor creation
+// - stream processor deletion
+// - active processor listing
+// - processor health monitoring
+service StreamProcessingService {
+  // create stream processing jobs
+  rpc CreateStreamProcessor(CreateStreamProcessorRequest) returns (CreateStreamProcessorResponse);
+  
+  // remove stream processors
+  rpc DeleteStreamProcessor(DeleteStreamProcessorRequest) returns (DeleteStreamProcessorResponse);
+  
+  // list active processors
+  rpc ListStreamProcessors(ListStreamProcessorsRequest) returns (ListStreamProcessorsResponse);
+  
+  // stream processor health
+  rpc GetStreamProcessorStatus(GetStreamProcessorStatusRequest) returns (GetStreamProcessorStatusResponse);
+}
+
+// ============================================================================
+// Processor Type Enum
+// ============================================================================
+
+// processor type
+enum ProcessorType {
+  PROCESSOR_TYPE_UNSPECIFIED = 0;
+  PROCESSOR_TYPE_FILTER = 1;
+  PROCESSOR_TYPE_TRANSFORM = 2;
+  PROCESSOR_TYPE_AGGREGATE = 3;
+  PROCESSOR_TYPE_JOIN = 4;
+}
+
+// Processor status
+enum ProcessorStatus {
+  PROCESSOR_STATUS_UNSPECIFIED = 0;
+  PROCESSOR_STATUS_RUNNING = 1;
+  PROCESSOR_STATUS_STOPPED = 2;
+  PROCESSOR_STATUS_ERROR = 3;
+  PROCESSOR_STATUS_STARTING = 4;
+  PROCESSOR_STATUS_STOPPING = 5;
+}
+
+// Log level
+enum LogLevel {
+  LOG_LEVEL_UNSPECIFIED = 0;
+  LOG_LEVEL_DEBUG = 1;
+  LOG_LEVEL_INFO = 2;
+  LOG_LEVEL_WARN = 3;
+  LOG_LEVEL_ERROR = 4;
+}
+
+// ============================================================================
+// REQUEST MESSAGES
+// ============================================================================
+
+// Create stream processor request
+message CreateStreamProcessorRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string processor_name = 2;
+  string description = 3;
+  string input_topic = 4;
+  string output_topic = 5;
+  ProcessorType processor_type = 6;
+  string processor_config = 7;   // JSON configuration
+  string owner_service = 8;
+  map<string, string> parameters = 9;
+  int32 parallelism = 10;
+  string state_store = 11;
+  repeated string dependencies = 12;
+  bytes processor_id = 13;       // UUID v7: Processor ID (16 bytes)
+  bytes user_id = 14;            // UUID v7: User ID (16 bytes)
+}
+
+// Delete stream processor request
+message DeleteStreamProcessorRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  bytes processor_id = 2;        // UUID v7: Processor ID (16 bytes)
+  bool force = 3;
+  optional string reason = 4;    // ✅ Added optional - nullable field
+  bytes user_id = 5;             // UUID v7: User ID (16 bytes)
+}
+
+// List stream processors request
+message ListStreamProcessorsRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string pattern = 2;
+  optional string owner_service = 3;  // ✅ Added optional - nullable field
+  ProcessorStatus status = 4;
+  bool include_inactive = 5;
+}
+
+// Get stream processor status request
+message GetStreamProcessorStatusRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  bytes processor_id = 2;        // UUID v7: Processor ID (16 bytes)
+  bool include_metrics = 3;
+  bool include_logs = 4;
+}
+
+// ============================================================================
+// RESPONSE MESSAGES
+// ============================================================================
+
+// Create stream processor response
+message CreateStreamProcessorResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    CreateStreamProcessorData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Create stream processor data
+message CreateStreamProcessorData {
+  bytes processor_id = 1;        // UUID v7: Processor ID (16 bytes)
+  google.protobuf.Timestamp created_at = 2;
+  StreamProcessorInfo processor_info = 3;
+}
+
+// Delete stream processor response
+message DeleteStreamProcessorResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    DeleteStreamProcessorData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Delete stream processor data
+message DeleteStreamProcessorData {
+  bool success = 1;
+  google.protobuf.Timestamp deleted_at = 2;
+}
+
+// List stream processors response
+message ListStreamProcessorsResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    ListStreamProcessorsData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// List stream processors data
+message ListStreamProcessorsData {
+  repeated StreamProcessorInfo processors = 1;
+  int32 total_count = 2;
+}
+
+// Get stream processor status response
+message GetStreamProcessorStatusResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    GetStreamProcessorStatusData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Get stream processor status data
+message GetStreamProcessorStatusData {
+  StreamProcessorInfo processor_info = 1;
+  StreamProcessorStatusInfo status = 2;
+  StreamProcessorMetrics metrics = 3;
+  repeated StreamProcessorLog logs = 4;
+}
+
+// ============================================================================
+// DATA MESSAGES
+// ============================================================================
+
+// Stream processor information
+message StreamProcessorInfo {
+  bytes processor_id = 1;        // UUID v7: Processor ID (16 bytes)
+  string processor_name = 2;
+  string description = 3;
+  string input_topic = 4;
+  string output_topic = 5;
+  ProcessorType processor_type = 6;
+  string processor_config = 7;
+  string owner_service = 8;
+  map<string, string> parameters = 9;
+  int32 parallelism = 10;
+  string state_store = 11;
+  repeated string dependencies = 12;
+  ProcessorStatus status = 13;
+  google.protobuf.Timestamp created_at = 14;
+  google.protobuf.Timestamp updated_at = 15;
+}
+
+// Stream processor status information
+message StreamProcessorStatusInfo {
+  ProcessorStatus status = 1;
+  string message = 2;
+  int32 running_instances = 3;
+  int32 total_instances = 4;
+  google.protobuf.Timestamp last_heartbeat = 5;
+  string error_message = 6;
+  repeated string running_instances_list = 7;
+}
+
+// Stream processor metrics
+message StreamProcessorMetrics {
+  int64 messages_processed = 1;
+  int64 messages_failed = 2;
+  double messages_per_second = 3;
+  double bytes_per_second = 4;
+  double processing_latency_ms = 5;
+  double error_rate = 6;
+  int64 state_size_bytes = 7;
+  google.protobuf.Timestamp last_processed = 8;
+}
+
+// Stream processor log
+message StreamProcessorLog {
+  LogLevel level = 1;
+  string message = 2;
+  google.protobuf.Timestamp timestamp = 3;
+  bytes instance_id = 4;         // UUID v7: Instance ID (16 bytes)
+  map<string, string> context = 5;
+}
+
+// ============================================================================
+// STORAGE MESSAGES (for ScyllaDB serialization)
+// ============================================================================
+
+// Processor parameters (for stream_processors.parameters field)
+message ProcessorParameters {
+  map<string, string> parameters = 1;
+}
+
+// Processor dependencies (for stream_processors.dependencies field)
+message ProcessorDependencies {
+  repeated string dependencies = 1;
+}

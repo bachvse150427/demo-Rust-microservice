@@ -1,0 +1,33 @@
+# Shared Database Configuration Template
+# Use this template for consistent database configuration across all services
+
+[database]
+# ScyllaDB cluster nodes (use all 3 nodes for load balancing)
+nodes = ["scylladb-node1:9042", "scylladb-node2:9042", "scylladb-node3:9042"]
+# Service-specific keyspace (replace with actual service keyspace)
+keyspace = "service_keyspace"
+# Replication factor for production (3 for high availability)
+replication_factor = 3
+# Consistency level (QUORUM for strong consistency)
+consistency_level = "QUORUM"
+# Enable database connection
+enabled = true
+
+[redis]
+# Redis master node
+host = "redis-master-1"
+port = 6379
+# Use environment variable for password
+password = "${REDIS_PASSWORD:-}"
+db = 0
+max_retries = 3
+pool_size = 10
+enabled = true
+
+[kafka]
+# Kafka cluster brokers (use all 3 brokers for load balancing)
+brokers = ["kafka-broker-1:9092", "kafka-broker-2:9092", "kafka-broker-3:9092"]
+# Service-specific group ID
+group_id = "service-group"
+# Service-specific topics
+topics = ["service-events"]

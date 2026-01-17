@@ -1,0 +1,171 @@
+/*
+ * USC Platform - Service-22 Kafka Messaging
+ * File: message_publishing.proto
+ * Purpose: Event publishing and message delivery to Kafka topics
+ * Package: usc.kafka.v1
+ * Last Updated: 2025-12-31
+ */
+
+syntax = "proto3";
+
+package usc.kafka.v1;
+
+import "common.proto";
+import "google/protobuf/timestamp.proto";
+
+// ============================================================================
+// Message Publishing Service
+// ============================================================================
+
+// message publishing service provides event publishing and message delivery
+//
+// Features:
+// - single message publishing
+// - batch message publishing
+// - json message publishing
+// - message publishing with headers
+service MessagePublishingService {
+  // publish events to kafka
+  rpc PublishMessage(PublishMessageRequest) returns (PublishMessageResponse);
+  
+  // batch message publishing
+  rpc PublishBatch(PublishBatchRequest) returns (PublishBatchResponse);
+  
+  // publish json messages
+  rpc PublishJSONMessage(PublishJSONMessageRequest) returns (PublishMessageResponse);
+  
+  // publish messages with metadata headers
+  rpc PublishWithHeaders(PublishWithHeadersRequest) returns (PublishMessageResponse);
+}
+
+// ============================================================================
+// Publish Status Enum
+// ============================================================================
+
+// publish status
+enum PublishStatus {
+  PUBLISH_STATUS_UNSPECIFIED = 0;
+  PUBLISH_STATUS_SUCCESS = 1;
+  PUBLISH_STATUS_FAILED = 2;
+  PUBLISH_STATUS_PARTIAL = 3;
+}
+
+// ============================================================================
+// REQUEST MESSAGES
+// ============================================================================
+
+// Publish message request
+message PublishMessageRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string topic = 2;
+  optional string key = 3;
+  bytes value = 4;
+  map<string, string> headers = 5;
+  optional int32 partition = 6;
+  optional google.protobuf.Timestamp timestamp = 7;
+  optional string source_service = 8;
+  bytes user_id = 9;             // UUID v7: User ID (16 bytes)
+}
+
+// Publish batch request
+message PublishBatchRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string topic = 2;
+  repeated BatchMessage messages = 3;
+  bool ordered = 4;
+  int32 batch_size = 5;
+  optional string source_service = 6;
+  bytes user_id = 7;             // UUID v7: User ID (16 bytes)
+}
+
+// Batch message
+message BatchMessage {
+  optional string key = 1;
+  bytes value = 2;
+  map<string, string> headers = 3;
+  optional int32 partition = 4;
+  optional google.protobuf.Timestamp timestamp = 5;
+  bytes correlation_id = 6;      // UUID v7: Correlation ID (16 bytes)
+}
+
+// Publish JSON message request
+message PublishJSONMessageRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string topic = 2;
+  optional string key = 3;
+  string json_data = 4;
+  map<string, string> headers = 5;
+  optional int32 partition = 6;
+  optional google.protobuf.Timestamp timestamp = 7;
+  optional string source_service = 8;
+  bytes user_id = 9;             // UUID v7: User ID (16 bytes)
+}
+
+// Publish with headers request
+message PublishWithHeadersRequest {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  string topic = 2;
+  optional string key = 3;
+  bytes value = 4;
+  map<string, string> headers = 5;
+  optional int32 partition = 6;
+  optional google.protobuf.Timestamp timestamp = 7;
+  optional string source_service = 8;
+  optional string event_type = 9;
+  optional string event_version = 10;
+  optional bytes schema_id = 11;          // UUID v7: Schema ID (16 bytes)
+  bytes user_id = 12;            // UUID v7: User ID (16 bytes)
+}
+
+// ============================================================================
+// RESPONSE MESSAGES
+// ============================================================================
+
+// Publish message response
+message PublishMessageResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    PublishMessageData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Publish message data
+message PublishMessageData {
+  bytes message_id = 1;          // UUID v7: Message ID (16 bytes)
+  int64 offset = 2;
+  int32 partition = 3;
+  google.protobuf.Timestamp published_at = 4;
+}
+
+// Publish batch response
+message PublishBatchResponse {
+  bytes correlation_id = 1;      // UUID v7: Request correlation ID for distributed tracing (16 bytes)
+  oneof result {
+    PublishBatchData data = 2;
+    usc.common.v1.Error error = 3;
+  }
+}
+
+// Publish batch data
+message PublishBatchData {
+  bytes batch_id = 1;            // UUID v7: Batch ID (16 bytes)
+  int32 published_count = 2;
+  int32 failed_count = 3;
+  repeated BatchResult results = 4;
+  google.protobuf.Timestamp published_at = 5;
+  PublishStatus status = 6;
+}
+
+// ============================================================================
+// DATA MESSAGES
+// ============================================================================
+
+// Batch result
+message BatchResult {
+  bytes message_id = 1;          // UUID v7: Message ID (16 bytes)
+  bool success = 2;
+  int64 offset = 3;
+  int32 partition = 4;
+  optional string error_message = 5;
+}
